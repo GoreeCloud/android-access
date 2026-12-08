@@ -67,6 +67,7 @@ def main():
         launch()
         wait("Simulation only")
         (args.evidence / "home.png").write_bytes(adb("exec-out","screencap","-p"))
+        wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
         tap("Start simulation"); wait("Simulation active")
         tap("Apps"); wait("Fictional clients"); tap("Review"); wait("Review expires in")
         tap("Approve demo"); wait("One operation")
@@ -81,6 +82,10 @@ def main():
         adb("shell","input","keyevent","KEYCODE_HOME"); time.sleep(1); launch()
         wait("Ready to explore")
         print("PASS foreground revocation",flush=True)
+        tap("Lockdown"); wait("Lockdown enabled")
+        adb("shell","am","force-stop",PKG); launch()
+        wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
+        print("PASS process restart recovery gate",flush=True)
         (args.evidence / "final.png").write_bytes(adb("exec-out","screencap","-p"))
         print("EMULATOR SMOKE PASSED",flush=True)
     except Exception:

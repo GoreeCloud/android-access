@@ -5,7 +5,7 @@ import org.junit.Test
 
 class PolicyLabTest {
     private var time = 1000L
-    private val lab = PolicyLab { time }.also { it.enterForeground() }
+    private val lab = PolicyLab { time }.also { it.enterForeground(); check(it.reset()) }
     private val a = DemoClient.STORE
     private val b = DemoClient.DIAGNOSTICS
     private val cap = Capability.PACKAGE
@@ -13,8 +13,33 @@ class PolicyLabTest {
         val r = lab.beginReview(client, capability) ?: return false
         return lab.approve(r.id, duration)
     }
+    @Test fun freshProcessRequiresRecovery() {
+        val cold = PolicyLab { time }
+        assertEquals(LockReason.COLD_START, cold.snapshot().lockReason)
+        assertFalse(cold.reset()); cold.enterForeground()
+        assertFalse(cold.start()); assertFalse(cold.request(a,cap))
+        assertTrue(cold.reset()); assertEquals(LabMode.STOPPED,cold.snapshot().mode)
+        assertTrue(cold.start()); assertFalse(cold.request(a,cap))
+    }
+    @Test fun restartNeverRestoresGrants() {
+        lab.start(); grant(a,cap,Duration.FIVE); lab.lockdown()
+        val cold = PolicyLab { time }; cold.enterForeground()
+        assertEquals(LabMode.LOCKED,cold.snapshot().mode)
+        assertTrue(cold.snapshot().grants.isEmpty()); assertNull(cold.snapshot().review)
+        assertTrue(cold.reset()); assertTrue(cold.start()); assertFalse(cold.request(a,cap))
+    }
+    @Test fun revokeAllClearsPendingAndGrantsWithoutRestart() {
+        lab.start(); grant(a,cap,Duration.FIVE); val r=lab.beginReview(b,cap)!!
+        assertEquals(1,lab.revokeAll()); assertNull(lab.snapshot().review)
+        assertFalse(lab.approve(r.id,Duration.ONCE)); assertFalse(lab.request(a,cap))
+        assertEquals(LabMode.ACTIVE,lab.snapshot().mode)
+    }
+    @Test fun clockReasonOverridesColdStart() {
+        val cold=PolicyLab { -1L }; cold.enterForeground()
+        assertEquals(LockReason.CLOCK,cold.snapshot().lockReason); assertFalse(cold.reset())
+    }
     @Test fun backgroundCannotStartOrApprove() {
-        val fresh = PolicyLab { time }; assertFalse(fresh.start()); fresh.enterForeground(); assertTrue(fresh.start())
+        val fresh = PolicyLab { time }; assertFalse(fresh.start()); fresh.enterForeground(); assertTrue(fresh.reset()); assertTrue(fresh.start())
         val r = fresh.beginReview(a, cap)!!; fresh.leaveForeground()
         assertFalse(fresh.start()); assertFalse(fresh.approve(r.id, Duration.FIVE))
         fresh.enterForeground(); assertTrue(fresh.start()); assertFalse(fresh.approve(r.id, Duration.FIVE))
@@ -70,6 +95,6 @@ class PolicyLabTest {
     @Test fun lockdownIsLatched() { lab.start(); grant(a, cap, Duration.FIVE); lab.lockdown(); lab.stop(); assertFalse(lab.start()); assertFalse(grant(a, cap, Duration.FIVE)); assertFalse(lab.request(a, cap)); assertTrue(lab.reset()); assertEquals(LabMode.STOPPED, lab.snapshot().mode); lab.start(); assertFalse(lab.request(a, cap)) }
     @Test fun backwardsClockLocks() { lab.start(); grant(a, cap, Duration.FIVE); time--; assertFalse(lab.request(a, cap)); assertEquals(LabMode.LOCKED, lab.snapshot().mode); assertTrue(lab.snapshot().grants.isEmpty()) }
     @Test fun overflowClockLocks() { time=Long.MAX_VALUE; assertFalse(lab.start()); assertEquals(LabMode.LOCKED, lab.snapshot().mode) }
-    @Test fun boundedEvents() { repeat(100) { lab.request(a, cap) }; assertEquals(50, lab.snapshot().events.size); assertEquals(100L, lab.snapshot().events.first().sequence) }
+    @Test fun boundedEvents() { repeat(100) { lab.request(a, cap) }; assertEquals(50, lab.snapshot().events.size); assertEquals(101L, lab.snapshot().events.first().sequence) }
     @Test fun concurrentOneShot() { lab.start(); grant(a, cap, Duration.ONCE); val pool=java.util.concurrent.Executors.newFixedThreadPool(4); try { val results=(1..32).map { pool.submit<Boolean> { lab.request(a, cap) } }; assertEquals(1, results.count { it.get() }) } finally { pool.shutdownNow() } }
 }

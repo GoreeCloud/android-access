@@ -116,7 +116,7 @@ private enum class Page(val title: String) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Text("Android Access", style = MaterialTheme.typography.headlineMedium)
-                Text("LOCAL POLICY LAB · ALPHA.3", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                Text("LOCAL POLICY LAB · ALPHA.4", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text("Simulation only. No ADB, root, Android permissions, real client access or system changes.",
                         Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
@@ -124,18 +124,27 @@ private enum class Page(val title: String) {
                 when (page) {
                     Page.HOME -> {
                         Panel {
-                            Text(if (state.mode == LabMode.ACTIVE) "Simulation active" else if (state.mode == LabMode.LOCKED) "Lockdown enabled" else "Ready to explore",
+                            Text(if (state.mode == LabMode.ACTIVE) "Simulation active" else if (state.mode == LabMode.LOCKED && state.lockReason == LockReason.COLD_START) "Recovery required" else if (state.mode == LabMode.LOCKED) "Lockdown enabled" else "Ready to explore",
                                 style = MaterialTheme.typography.headlineSmall)
                             Text("Access Guard · " + state.mode.name.lowercase())
+                            if (state.mode == LabMode.LOCKED) Text(when (state.lockReason) {
+                                LockReason.COLD_START -> "New app process. Confirm recovery before starting a fresh simulation. Previous grants cannot be restored."
+                                LockReason.CLOCK -> "Clock anomaly detected. Recovery is blocked until the clock is valid."
+                                LockReason.REVIEW_LIMIT -> "Review counter exhausted. Restart the app to recover safely."
+                                else -> "All grants and pending reviews have been revoked."
+                            }, style = MaterialTheme.typography.bodyMedium)
                             Text("${state.grants.size} active demo grants · ${state.events.size} recorded events")
                             when (state.mode) {
-                                LabMode.STOPPED -> Button({ lab.start(); refresh() }, Modifier.fillMaxWidth()) { Text("Start simulation") }
+                                LabMode.STOPPED -> Button({ lab.start(); refresh() }, Modifier.fillMaxWidth(), enabled = state.foreground) { Text("Start simulation") }
                                 LabMode.ACTIVE -> OutlinedButton({ lab.stop(); refresh() }, Modifier.fillMaxWidth()) { Text("Stop and revoke all") }
-                                LabMode.LOCKED -> OutlinedButton({ lab.reset(); refresh() }, Modifier.fillMaxWidth()) { Text("Clear lockdown") }
+                                LabMode.LOCKED -> OutlinedButton({ lab.reset(); refresh() }, Modifier.fillMaxWidth(), enabled = state.foreground && state.now >= 0 && state.lockReason != LockReason.REVIEW_LIMIT) { Text(if (state.lockReason == LockReason.COLD_START) "Confirm recovery" else "Clear lockdown") }
                             }
                         }
                         Button({ lab.lockdown(); refresh() }, Modifier.fillMaxWidth(), enabled = state.mode != LabMode.LOCKED) { Text("Lockdown") }
                         OutlinedButton({ page = Page.APPS }, Modifier.fillMaxWidth()) { Text("Explore demo authorizations") }
+                        if (state.grants.isNotEmpty() || state.review != null) {
+                            OutlinedButton({ lab.revokeAll(); refresh() }, Modifier.fillMaxWidth()) { Text("Revoke all demo grants") }
+                        }
                         Text("Recent activity", style = MaterialTheme.typography.titleLarge)
                         if (state.events.isEmpty()) Text("No events yet. Start a simulation to explore.")
                         state.events.take(3).forEach { Text(it.message) }
@@ -184,6 +193,9 @@ private enum class Page(val title: String) {
                             Text("Network: not requested")
                             Text("System privilege: not requested")
                             Text("Real activation: not implemented")
+                            Text("Recovery gate: " + if (state.mode == LabMode.LOCKED) "locked" else "cleared for this process")
+                            Text("Active grants: ${state.grants.size} · Pending reviews: ${if (state.review == null) 0 else 1}")
+                            Text("Security events: ${state.events.count { it.kind == EventKind.SECURITY || it.kind == EventKind.DENIED }}")
                             OutlinedButton({ refresh() }) { Text("Refresh diagnostics") }
                         }
                     }
@@ -194,7 +206,7 @@ private enum class Page(val title: String) {
                                 Text("Dark appearance", Modifier.weight(1f))
                                 Switch(checked = dark, onCheckedChange = { dark = it })
                             }
-                            Text("Demo grants and pending reviews are revoked when the app pauses. Lockdown survives screen recreation but not process restart. All security state is in memory.")
+                            Text("Demo grants and pending reviews are revoked when the app pauses. Lockdown survives screen recreation. Every fresh process requires recovery before starting. No grants or event history are persisted.")
                             Text("No accounts, telemetry, cloud sync or privileged access.")
                         }
                     }

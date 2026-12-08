@@ -1,6 +1,6 @@
 # Features
 
-The Alpha.3 development branch contains a nonprivileged simulated policy model and native UI; see ALPHA3.md. No real system-access functionality is implemented. Runtime qualification remains pending.
+The Alpha.4 development branch contains a nonprivileged simulated policy model and native UI; see ALPHA4.md. No real system-access functionality is implemented. Runtime qualification remains pending.
 
 I will deliver the following capabilities, subject to Android permission boundaries and qualification.
 
