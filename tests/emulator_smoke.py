@@ -31,13 +31,13 @@ def main():
         return list(ET.fromstring(raw).iter("node"))
     def label(n):
         return " ".join(filter(None, [n.get("text"), n.get("content-desc")]))
-    def wait(s, tries=6):
+    def wait(s, tries=6, exact=False):
         last = []
         for _ in range(tries):
             try:
                 last = nodes()
                 for n in last:
-                    if n.get("package") == PKG and s in label(n):
+                    if n.get("package") == PKG and (label(n) == s if exact else s in label(n)):
                         return n
             except (subprocess.SubprocessError, ET.ParseError):
                 pass
@@ -47,7 +47,7 @@ def main():
         print("Android Access labels:", [label(n) for n in last if n.get("package")==PKG and label(n)], flush=True)
         raise AssertionError("Missing expected UI: " + s)
     def tap(s):
-        n=wait(s)
+        n=wait(s, exact=True)
         bounds=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
         if len(bounds)!=4 or bounds[0]>=bounds[2] or bounds[1]>=bounds[3]:
             raise AssertionError("Invalid target bounds: "+s)
