@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.ui.platform.LocalContext
 import android.os.SystemClock
+import androidx.core.content.edit
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -101,7 +102,7 @@ private enum class Page(val title: String) {
         if (showSetup) {
             SetupScreen(setupStep, onBack = { setupStep = 0 }, onNext = {
                 if (setupStep == 0) setupStep = 1 else {
-                    preferences.edit().putBoolean("setup_complete", true).apply()
+                    preferences.edit { putBoolean("setup_complete", true) }
                     setupStep = 0
                     showSetup = false
                     page = Page.HOME
