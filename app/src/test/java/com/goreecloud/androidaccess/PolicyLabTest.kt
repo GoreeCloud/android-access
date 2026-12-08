@@ -13,6 +13,44 @@ class PolicyLabTest {
         val r = lab.beginReview(client, capability) ?: return false
         return lab.approve(r.id, duration)
     }
+    @Test fun typedDenialsNeverContainPayload() {
+        val cold = PolicyLab { time }
+        assertEquals(DenialReason.BACKGROUND,(cold.read(a,cap) as DemoResult.Denied).reason)
+        cold.enterForeground()
+        assertEquals(DenialReason.LOCKED,(cold.read(a,cap) as DemoResult.Denied).reason)
+        cold.reset()
+        assertEquals(DenialReason.INACTIVE,(cold.read(a,cap) as DemoResult.Denied).reason)
+        cold.start()
+        assertEquals(DenialReason.NO_GRANT,(cold.read(a,cap) as DemoResult.Denied).reason)
+    }
+    @Test fun payloadIsScopeSpecificAndSynthetic() {
+        lab.start(); grant(a,cap,Duration.ONCE)
+        val result=lab.read(a,cap) as DemoResult.Allowed
+        assertEquals(DemoPayload.Package("example.demo.package","1.0-demo"),result.payload)
+        assertTrue(result.consumed)
+        assertEquals(DenialReason.NO_GRANT,(lab.read(a,cap) as DemoResult.Denied).reason)
+        grant(b,Capability.DEVICE,Duration.FIVE)
+        val device=lab.read(b,Capability.DEVICE) as DemoResult.Allowed
+        assertEquals(DemoPayload.Device("Fictional test device",36),device.payload)
+        assertFalse(device.consumed)
+    }
+    @Test fun resultClearedOnPauseAndLockdown() {
+        lab.start(); grant(a,cap,Duration.FIVE); lab.read(a,cap)
+        assertNotNull(lab.snapshot().lastResult); lab.leaveForeground()
+        assertNull(lab.snapshot().lastResult); lab.enterForeground(); lab.start()
+        grant(a,cap,Duration.FIVE); lab.read(a,cap); lab.lockdown()
+        assertNull(lab.snapshot().lastResult)
+    }
+    @Test fun resultClearedOnExpiryAndBulkRevoke() {
+        lab.start(); grant(a,cap,Duration.FIVE); lab.read(a,cap); time += 300_000
+        assertNull(lab.snapshot().lastResult)
+        grant(a,cap,Duration.FIVE); lab.read(a,cap); lab.revokeAll()
+        assertNull(lab.snapshot().lastResult)
+    }
+    @Test fun dismissResultDoesNotChangeGrant() {
+        lab.start(); grant(a,cap,Duration.FIVE); lab.read(a,cap); lab.clearResult()
+        assertNull(lab.snapshot().lastResult); assertEquals(1,lab.snapshot().grants.size)
+    }
     @Test fun freshProcessRequiresRecovery() {
         val cold = PolicyLab { time }
         assertEquals(LockReason.COLD_START, cold.snapshot().lockReason)

@@ -116,7 +116,7 @@ private enum class Page(val title: String) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Text("Android Access", style = MaterialTheme.typography.headlineMedium)
-                Text("LOCAL POLICY LAB · ALPHA.4", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                Text("LOCAL POLICY LAB · ALPHA.5", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text("Simulation only. No ADB, root, Android permissions, real client access or system changes.",
                         Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
@@ -170,7 +170,28 @@ private enum class Page(val title: String) {
                                         if (grant == null) OutlinedButton({ lab.beginReview(client, cap); refresh() },
                                             enabled = state.foreground && state.mode == LabMode.ACTIVE) { Text("Review") }
                                         else OutlinedButton({ lab.revoke(client, cap); refresh() }) { Text("Revoke") }
-                                        TextButton({ lab.request(client, cap); refresh() }, enabled = state.foreground && state.mode == LabMode.ACTIVE) { Text("Test read") }
+                                        TextButton({ lab.read(client, cap); refresh() }, enabled = state.foreground && state.mode == LabMode.ACTIVE) { Text("Test read") }
+                                    }
+                                    state.lastResult?.takeIf { it.client == client && it.capability == cap }?.let { result ->
+                                        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(16.dp)) {
+                                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                when (result) {
+                                                    is DemoResult.Denied -> {
+                                                        Text("Demo read denied", color = MaterialTheme.colorScheme.error)
+                                                        Text(result.reason.explanation)
+                                                    }
+                                                    is DemoResult.Allowed -> {
+                                                        Text("Fictional result", color = MaterialTheme.colorScheme.primary)
+                                                        when (val payload = result.payload) {
+                                                            is DemoPayload.Device -> Text("${payload.model} · sample API ${payload.api}")
+                                                            is DemoPayload.Package -> Text("${payload.name} · ${payload.version}")
+                                                        }
+                                                        Text(if (result.consumed) "One-use grant consumed" else "Temporary grant remains active")
+                                                    }
+                                                }
+                                                TextButton({ lab.clearResult(); refresh() }) { Text("Dismiss result") }
+                                            }
+                                        }
                                     }
                                 }
                             }

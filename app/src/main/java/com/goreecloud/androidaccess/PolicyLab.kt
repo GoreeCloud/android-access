@@ -17,7 +17,7 @@ data class Grant(val client: DemoClient, val capability: Capability, val expires
 enum class EventKind { LIFECYCLE, CONSENT, ALLOWED, DENIED, SECURITY }
 data class Event(val sequence: Long, val kind: EventKind, val message: String)
 data class Review(val id: Long, val client: DemoClient, val capability: Capability, val expiresAt: Long)
-data class Snapshot(val mode: LabMode, val grants: List<Grant>, val events: List<Event>, val review: Review?, val now: Long, val foreground: Boolean, val lockReason: LockReason?)
+data class Snapshot(val mode: LabMode, val grants: List<Grant>, val events: List<Event>, val review: Review?, val now: Long, val foreground: Boolean, val lockReason: LockReason?, val lastResult: DemoResult?)
 
 class PolicyLab(private val clock: () -> Long) {
     private var mode = LabMode.LOCKED
@@ -29,6 +29,7 @@ class PolicyLab(private val clock: () -> Long) {
     private var lastTime = -1L
     private var review: Review? = null
     private var reviewId = 0L
+    private var lastResult: DemoResult? = null
     private fun log(kind: EventKind, message: String) {
         events.addFirst(Event(++sequence, kind, message))
         if (events.size > 50) events.removeLast()
@@ -38,6 +39,7 @@ class PolicyLab(private val clock: () -> Long) {
         if (value < 0L || value < lastTime || value > Long.MAX_VALUE - 3_600_000L) {
             grants.clear()
             review = null
+            lastResult = null
             if (lockReason != LockReason.CLOCK) {
                 mode = LabMode.LOCKED
                 lockReason = LockReason.CLOCK
@@ -51,12 +53,12 @@ class PolicyLab(private val clock: () -> Long) {
             log(EventKind.CONSENT, "Consent review expired")
         }
         val expired = grants.values.filter { value >= it.expiresAt }
-        expired.forEach { grants.remove(it.client to it.capability); log(EventKind.CONSENT, "Expired: " + it.capability.title) }
+        expired.forEach { grants.remove(it.client to it.capability); if (lastResult?.client == it.client && lastResult?.capability == it.capability) lastResult = null; log(EventKind.CONSENT, "Expired: " + it.capability.title) }
         return value
     }
     @Synchronized fun snapshot(): Snapshot {
         val time = now()
-        return Snapshot(mode, grants.values.toList(), events.toList(), review, time, foreground, lockReason)
+        return Snapshot(mode, grants.values.toList(), events.toList(), review, time, foreground, lockReason, lastResult)
     }
     @Synchronized fun enterForeground() {
         foreground = true
@@ -67,6 +69,7 @@ class PolicyLab(private val clock: () -> Long) {
         val hadSession = mode == LabMode.ACTIVE || review != null || grants.isNotEmpty()
         grants.clear()
         review = null
+        lastResult = null
         if (mode != LabMode.LOCKED) mode = LabMode.STOPPED
         if (hadSession) log(EventKind.SECURITY, "App paused: all demo grants and reviews revoked")
     }
@@ -79,6 +82,7 @@ class PolicyLab(private val clock: () -> Long) {
     @Synchronized fun stop() {
         grants.clear()
         review = null
+        lastResult = null
         if (mode != LabMode.LOCKED) mode = LabMode.STOPPED
         log(EventKind.LIFECYCLE, "Simulation stopped; all demo grants revoked")
     }
@@ -86,6 +90,7 @@ class PolicyLab(private val clock: () -> Long) {
     private fun lock(reason: LockReason) {
         grants.clear()
         review = null
+        lastResult = null
         mode = LabMode.LOCKED
         lockReason = reason
         log(EventKind.SECURITY, "Lockdown: all demo grants revoked")
@@ -135,11 +140,13 @@ class PolicyLab(private val clock: () -> Long) {
     }
     @Synchronized fun deny(client: DemoClient, capability: Capability) {
         grants.remove(client to capability)
+        if (lastResult?.client == client && lastResult?.capability == capability) lastResult = null
         if (review?.let { it.client == client && it.capability == capability } == true) review = null
         log(EventKind.DENIED, "Denied and revoked " + client.label + ": " + capability.title)
     }
     @Synchronized fun revoke(client: DemoClient, capability: Capability) {
         grants.remove(client to capability)
+        if (lastResult?.client == client && lastResult?.capability == capability) lastResult = null
         if (review?.let { it.client == client && it.capability == capability } == true) review = null
         log(EventKind.CONSENT, "Revoked " + client.label + ": " + capability.title)
     }
@@ -148,19 +155,36 @@ class PolicyLab(private val clock: () -> Long) {
         val count = grants.size
         grants.clear()
         review = null
+        lastResult = null
         log(EventKind.SECURITY, "All demo grants and pending reviews revoked")
         return count
     }
-    @Synchronized fun request(client: DemoClient, capability: Capability): Boolean {
+    @Synchronized fun clearResult() { lastResult = null }
+    @Synchronized fun read(client: DemoClient, capability: Capability): DemoResult {
         val time = now()
         val key = client to capability
         val grant = grants[key]
-        if (time < 0 || !foreground || mode != LabMode.ACTIVE || grant == null) {
-            log(EventKind.DENIED, "Denied demo request: " + client.label + " / " + capability.title)
-            return false
+        val reason = when {
+            time < 0 -> DenialReason.CLOCK
+            !foreground -> DenialReason.BACKGROUND
+            mode == LabMode.LOCKED -> DenialReason.LOCKED
+            mode != LabMode.ACTIVE -> DenialReason.INACTIVE
+            grant == null -> DenialReason.NO_GRANT
+            else -> null
         }
-        if (grant.once) grants.remove(key)
-        log(EventKind.ALLOWED, "Allowed fictional read: " + client.label + " / " + capability.title)
-        return true
+        val result = if (reason != null) {
+            log(EventKind.DENIED, "Denied demo request: " + client.label + " / " + capability.title)
+            DemoResult.Denied(client, capability, reason)
+        } else {
+            checkNotNull(grant)
+            if (grant.once) grants.remove(key)
+            log(EventKind.ALLOWED, "Allowed fictional read: " + client.label + " / " + capability.title)
+            DemoResult.Allowed(client, capability, DemoPayload.forCapability(capability), grant.once)
+        }
+        // Never retain a result when the model is backgrounded or locked.
+        lastResult = if (foreground && mode == LabMode.ACTIVE) result else null
+        return result
     }
+    @Synchronized fun request(client: DemoClient, capability: Capability): Boolean =
+        read(client, capability) is DemoResult.Allowed
 }
