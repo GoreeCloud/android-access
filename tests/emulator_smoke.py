@@ -25,13 +25,15 @@ def main():
         raise SystemExit("Emulator identity not verified")
     args.evidence.mkdir(parents=True, exist_ok=False)
     def nodes():
-        adb("shell", "uiautomator", "dump", "/data/local/tmp/android-access-smoke.xml")
+        output = adb("shell", "uiautomator", "dump", "/data/local/tmp/android-access-smoke.xml")
+        if b"dumped to" not in output.lower():
+            raise subprocess.SubprocessError("UI hierarchy not available")
         raw = adb("exec-out", "cat", "/data/local/tmp/android-access-smoke.xml")
         (args.evidence / "last-ui.xml").write_bytes(raw)
         return list(ET.fromstring(raw).iter("node"))
     def label(n):
         return " ".join(filter(None, [n.get("text"), n.get("content-desc")]))
-    def wait(s, tries=6, exact=False):
+    def wait(s, tries=6, exact=False, scroll=False):
         last = []
         for _ in range(tries):
             try:
@@ -40,14 +42,20 @@ def main():
                     if n.get("package") == PKG and (label(n) == s if exact else s in label(n)):
                         return n
             except (subprocess.SubprocessError, ET.ParseError):
-                pass
+                last = []
+            if scroll and any(n.get("package") == PKG for n in last):
+                size = adb("shell", "wm", "size").decode()
+                dimensions = re.findall(r"(\d+)x(\d+)", size)
+                if dimensions:
+                    w, h = map(int, dimensions[-1])
+                    adb("shell", "input", "swipe", str(w//2), str(h*3//4), str(w//2), str(h//3), "350")
             time.sleep(0.5)
         # Do not print other apps' UI text.
         print("Packages observed:", sorted({n.get("package", "") for n in last}), flush=True)
         print("Android Access labels:", [label(n) for n in last if n.get("package")==PKG and label(n)], flush=True)
         raise AssertionError("Missing expected UI: " + s)
     def tap(s):
-        n=wait(s, exact=True)
+        n=wait(s, exact=True, scroll=s in ("Refresh diagnostics", "Review", "Test read", "Dismiss result", "Close inspection"))
         bounds=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
         if len(bounds)!=4 or bounds[0]>=bounds[2] or bounds[1]>=bounds[3]:
             raise AssertionError("Invalid target bounds: "+s)
@@ -65,11 +73,12 @@ def main():
         adb("shell","wm","dismiss-keyguard")
         print(adb("install","-r",str(args.apk)).decode(),flush=True)
         launch()
+        wait("Continue setup"); tap("Continue setup"); wait("Explore safely"); tap("Finish setup")
         wait("Simulation only")
         (args.evidence / "home.png").write_bytes(adb("exec-out","screencap","-p"))
         wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
         tap("Tools"); wait("Access Doctor")
-        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.6 (6)")
+        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.7 (7)")
         wait("Runtime API: 36"); wait("Declared permissions: 1"); tap("Close inspection"); print("PASS own-app diagnostics",flush=True)
         tap("Home")
         tap("Start simulation"); wait("Simulation active")

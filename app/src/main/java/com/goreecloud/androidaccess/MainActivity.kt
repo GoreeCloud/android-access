@@ -1,6 +1,7 @@
 package com.goreecloud.androidaccess
 
 import android.os.Bundle
+import android.content.Context
 import android.os.Build
 import androidx.compose.ui.platform.LocalContext
 import android.os.SystemClock
@@ -89,11 +90,24 @@ private enum class Page(val title: String) {
     var search by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("appearance_and_guidance", Context.MODE_PRIVATE) }
+    var showSetup by rememberSaveable { mutableStateOf(!preferences.getBoolean("setup_complete", false)) }
+    var setupStep by rememberSaveable { mutableIntStateOf(0) }
     var diagnostics by remember { mutableStateOf<SelfDiagnostics?>(null) }
     LaunchedEffect(resumed) { if (!resumed) diagnostics = null }
     fun refresh() { state = lab.snapshot() }
     LaunchedEffect(lab, resumed) { refresh(); while (resumed) { delay(500); refresh() } }
     MaterialTheme(colorScheme = if (dark) Dark else Light) {
+        if (showSetup) {
+            SetupScreen(setupStep, onBack = { setupStep = 0 }, onNext = {
+                if (setupStep == 0) setupStep = 1 else {
+                    preferences.edit().putBoolean("setup_complete", true).apply()
+                    setupStep = 0
+                    showSetup = false
+                    page = Page.HOME
+                }
+            })
+        } else {
         BoxWithConstraints(Modifier.fillMaxSize()) {
         val expanded = maxWidth >= 600.dp
         Row(Modifier.fillMaxSize()) {
@@ -120,12 +134,10 @@ private enum class Page(val title: String) {
             Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 20.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Spacer(Modifier.height(10.dp))
-                Text("Android Access", style = MaterialTheme.typography.headlineMedium)
-                Text("LOCAL POLICY LAB · ALPHA.6", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                    Text("Simulation only. No ADB, root, Android permissions, real client access or system changes.",
-                        Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
-                }
+                Text("Android Access", style = MaterialTheme.typography.headlineSmall)
+                Text("LOCAL POLICY LAB · ALPHA.7", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                Text("Simulation only. No ADB, root or system changes.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 when (page) {
                     Page.HOME -> {
                         Panel {
@@ -192,6 +204,8 @@ private enum class Page(val title: String) {
                     }
                     Page.TOOLS -> {
                         Text("Access Doctor", style = MaterialTheme.typography.titleLarge)
+                        Button({ diagnostics = SelfDiagnostics.read(context); refresh() }, Modifier.fillMaxWidth(), enabled = resumed) { Text("Refresh diagnostics") }
+                        Text("Inspect this app's installed build and permission count.", style = MaterialTheme.typography.bodySmall)
                         Panel {
                             Text("Environment")
                             Text("Android API ${Build.VERSION.SDK_INT}")
@@ -202,7 +216,6 @@ private enum class Page(val title: String) {
                             Text("Recovery gate: " + if (state.mode == LabMode.LOCKED) "locked" else "cleared for this process")
                             Text("Active grants: ${state.grants.size} · Pending reviews: ${if (state.review == null) 0 else 1}")
                             Text("Security events: ${state.events.count { it.kind == EventKind.SECURITY || it.kind == EventKind.DENIED }}")
-                            OutlinedButton({ diagnostics = SelfDiagnostics.read(context); refresh() }, enabled = resumed) { Text("Refresh diagnostics") }
                         }
 
                     }
@@ -215,6 +228,7 @@ private enum class Page(val title: String) {
                             }
                             Text("Demo grants and pending reviews are revoked when the app pauses. Lockdown survives screen recreation. Every fresh process requires recovery before starting. No grants or event history are persisted.")
                             Text("No accounts, telemetry, cloud sync or privileged access.")
+                            OutlinedButton({ lab.stop(); refresh(); setupStep = 0; showSetup = true }, Modifier.fillMaxWidth()) { Text("Revisit setup guide") }
                         }
                     }
                 }
@@ -285,6 +299,32 @@ private enum class Page(val title: String) {
                     lab.approve(review.id, duration); refresh()
                 }, enabled = state.foreground && state.mode == LabMode.ACTIVE) { Text("Approve demo") } },
                 dismissButton = { TextButton({ lab.denyReview(review.id); refresh() }) { Text("Deny") } })
+        }
+        }
+    }
+}
+
+@Composable private fun SetupScreen(step: Int, onBack: () -> Unit, onNext: () -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 28.dp, vertical = 24.dp)
+            .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Text("ANDROID ACCESS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            LinearProgressIndicator(progress = { (step + 1) / 2f }, modifier = Modifier.fillMaxWidth())
+            Text("Step ${step + 1} of 2", style = MaterialTheme.typography.labelMedium)
+            if (step == 0) {
+                Text("Your access. Your control.", style = MaterialTheme.typography.headlineLarge)
+                Text("Explore a local policy lab without changing your device.", style = MaterialTheme.typography.bodyLarge)
+                Text("Simulation only. No ADB, root or system changes.")
+                Text("No account or network connection is required.")
+            } else {
+                Text("Explore safely", style = MaterialTheme.typography.headlineLarge)
+                Text("Home: confirm recovery, then start a simulation.")
+                Text("Apps: review a fictional capability and try a single read.")
+                Text("Tools: inspect Android Access's own installed build.")
+                Text("Pausing the app revokes demo grants. You can revisit this guide in Settings.")
+            }
+            Button(onNext, Modifier.fillMaxWidth()) { Text(if (step == 0) "Continue setup" else "Finish setup") }
+            if (step == 1) TextButton(onBack, Modifier.fillMaxWidth()) { Text("Back") }
         }
     }
 }
