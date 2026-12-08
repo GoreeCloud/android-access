@@ -1,6 +1,8 @@
 package com.goreecloud.androidaccess
 
 import android.os.Bundle
+import android.os.Build
+import androidx.compose.ui.platform.LocalContext
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -86,6 +88,9 @@ private enum class Page(val title: String) {
     var duration by remember(state.review?.id) { mutableStateOf(Duration.ONCE) }
     var search by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    var diagnostics by remember { mutableStateOf<SelfDiagnostics?>(null) }
+    LaunchedEffect(resumed) { if (!resumed) diagnostics = null }
     fun refresh() { state = lab.snapshot() }
     LaunchedEffect(lab, resumed) { refresh(); while (resumed) { delay(500); refresh() } }
     MaterialTheme(colorScheme = if (dark) Dark else Light) {
@@ -116,7 +121,7 @@ private enum class Page(val title: String) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Text("Android Access", style = MaterialTheme.typography.headlineMedium)
-                Text("LOCAL POLICY LAB · ALPHA.5", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                Text("LOCAL POLICY LAB · ALPHA.6", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text("Simulation only. No ADB, root, Android permissions, real client access or system changes.",
                         Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
@@ -172,27 +177,7 @@ private enum class Page(val title: String) {
                                         else OutlinedButton({ lab.revoke(client, cap); refresh() }) { Text("Revoke") }
                                         TextButton({ lab.read(client, cap); refresh() }, enabled = state.foreground && state.mode == LabMode.ACTIVE) { Text("Test read") }
                                     }
-                                    state.lastResult?.takeIf { it.client == client && it.capability == cap }?.let { result ->
-                                        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(16.dp)) {
-                                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                when (result) {
-                                                    is DemoResult.Denied -> {
-                                                        Text("Demo read denied", color = MaterialTheme.colorScheme.error)
-                                                        Text(result.reason.explanation)
-                                                    }
-                                                    is DemoResult.Allowed -> {
-                                                        Text("Fictional result", color = MaterialTheme.colorScheme.primary)
-                                                        when (val payload = result.payload) {
-                                                            is DemoPayload.Device -> Text("${payload.model} · sample API ${payload.api}")
-                                                            is DemoPayload.Package -> Text("${payload.name} · ${payload.version}")
-                                                        }
-                                                        Text(if (result.consumed) "One-use grant consumed" else "Temporary grant remains active")
-                                                    }
-                                                }
-                                                TextButton({ lab.clearResult(); refresh() }) { Text("Dismiss result") }
-                                            }
-                                        }
-                                    }
+
                                 }
                             }
                         }
@@ -209,7 +194,7 @@ private enum class Page(val title: String) {
                         Text("Access Doctor", style = MaterialTheme.typography.titleLarge)
                         Panel {
                             Text("Environment")
-                            Text("Android API ${android.os.Build.VERSION.SDK_INT}")
+                            Text("Android API ${Build.VERSION.SDK_INT}")
                             Text("Backend: in-memory simulation")
                             Text("Network: not requested")
                             Text("System privilege: not requested")
@@ -217,8 +202,9 @@ private enum class Page(val title: String) {
                             Text("Recovery gate: " + if (state.mode == LabMode.LOCKED) "locked" else "cleared for this process")
                             Text("Active grants: ${state.grants.size} · Pending reviews: ${if (state.review == null) 0 else 1}")
                             Text("Security events: ${state.events.count { it.kind == EventKind.SECURITY || it.kind == EventKind.DENIED }}")
-                            OutlinedButton({ refresh() }) { Text("Refresh diagnostics") }
+                            OutlinedButton({ diagnostics = SelfDiagnostics.read(context); refresh() }, enabled = resumed) { Text("Refresh diagnostics") }
                         }
+
                     }
                     Page.SETTINGS -> {
                         Text("Preferences", style = MaterialTheme.typography.titleLarge)
@@ -238,6 +224,49 @@ private enum class Page(val title: String) {
             }
         }
         }
+        }
+        if (resumed && page == Page.TOOLS && diagnostics != null) {
+            AlertDialog(onDismissRequest = { diagnostics = null },
+                title = { Text("Local app inspection") },
+                text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Inspects Android Access only. No other apps, identifiers, network or files.")
+                    when (val info = diagnostics) {
+                        is SelfDiagnostics.Available -> {
+                            Text("Installed build: ${info.version} (${info.code})")
+                            Text("Runtime API: ${info.runtimeApi} · Target API: ${info.targetApi}")
+                            Text("Minimum API: ${info.minApi}")
+                            Text("Declared permissions: ${info.permissionCount}")
+                            Text(if (info.debuggable) "Debug candidate" else "Non-debuggable build")
+                        }
+                        is SelfDiagnostics.Unavailable -> Text("App inspection unavailable.")
+                        null -> Unit
+                    }
+                } },
+                confirmButton = { TextButton({ diagnostics = null }) { Text("Close inspection") } })
+        }
+        if (resumed && state.foreground && state.mode == LabMode.ACTIVE && state.review == null) {
+            state.lastResult?.let { result ->
+                AlertDialog(
+                    onDismissRequest = { lab.clearResult(); refresh() },
+                    title = { Text(if (result is DemoResult.Allowed) "Fictional result" else "Demo read denied") },
+                    text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(result.client.label)
+                        Text(result.capability.title)
+                        when (result) {
+                            is DemoResult.Denied -> Text(result.reason.explanation, color = MaterialTheme.colorScheme.error)
+                            is DemoResult.Allowed -> {
+                                when (val payload = result.payload) {
+                                    is DemoPayload.Device -> Text("${payload.model} · sample API ${payload.api}")
+                                    is DemoPayload.Package -> Text("${payload.name} · ${payload.version}")
+                                }
+                                Text(if (result.consumed) "One-use grant consumed" else "Temporary grant remains active")
+                            }
+                        }
+                        Text("Synthetic demonstration only.", style = MaterialTheme.typography.bodySmall)
+                    } },
+                    confirmButton = { TextButton({ lab.clearResult(); refresh() }) { Text("Dismiss result") } }
+                )
+            }
         }
         state.review?.let { review ->
             AlertDialog(onDismissRequest = { lab.cancelReview(review.id); refresh() }, title = { Text("Review demo request") },

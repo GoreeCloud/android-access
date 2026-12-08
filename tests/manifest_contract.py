@@ -7,7 +7,10 @@ assert not any(x.tag.startswith("uses-permission") for x in root), "Lab requests
 app=root.find("application")
 assert app is not None and app.attrib[a+"allowBackup"]=="false"
 assert app.attrib[a+"usesCleartextTraffic"]=="false"
-assert not any(app.findall(tag) for tag in ("service","provider","receiver","activity-alias"))
+assert not any(app.findall(tag) for tag in ("service","provider","activity-alias"))
+receivers=app.findall("receiver")
+assert len(receivers)==1 and receivers[0].attrib[a+"name"]=="androidx.profileinstaller.ProfileInstallReceiver"
+assert receivers[0].attrib["{http://schemas.android.com/tools}node"]=="remove"
 activities=app.findall("activity")
 assert len(activities)==1 and activities[0].attrib[a+"name"]==".MainActivity"
 assert activities[0].attrib[a+"exported"]=="true"
