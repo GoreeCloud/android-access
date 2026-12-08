@@ -12,3 +12,13 @@ activities=app.findall("activity")
 assert len(activities)==1 and activities[0].attrib[a+"name"]==".MainActivity"
 assert activities[0].attrib[a+"exported"]=="true"
 print("Lab manifest contract passed")
+
+for attr, filename in (("fullBackupContent","backup_rules"),("dataExtractionRules","data_extraction_rules")):
+    assert app.attrib[a+attr]=="@xml/"+filename
+    rules=ET.parse(Path("app/src/main/res/xml")/(filename+".xml")).getroot()
+    groups=[rules] if filename=="backup_rules" else [rules.find("cloud-backup"),rules.find("device-transfer")]
+    domains={"root","file","database","sharedpref","external","device_root","device_file","device_database","device_sharedpref"}
+    for group in groups:
+        assert group is not None
+        assert {x.attrib["domain"] for x in group.findall("exclude") if x.attrib["path"]=="."}==domains
+print("Backup exclusion contracts passed")

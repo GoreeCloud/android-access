@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,11 +42,12 @@ private enum class Page(val title: String, val glyph: String) {
 }
 
 @Composable private fun AccessApp(lab: PolicyLab) {
-    var page by remember { mutableStateOf(Page.HOME) }
-    var dark by remember { mutableStateOf(true) }
+    var page by rememberSaveable { mutableStateOf(Page.HOME) }
+    var dark by rememberSaveable { mutableStateOf(true) }
     var state by remember { mutableStateOf(lab.snapshot()) }
-    var pending by remember { mutableStateOf<Pair<DemoClient, Capability>?>(null) }
-    var duration by remember { mutableStateOf(Duration.ONCE) }
+    var duration by remember(state.review?.id) { mutableStateOf(Duration.ONCE) }
+    var search by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(false) }
     fun refresh() { state = lab.snapshot() }
     LaunchedEffect(lab) { while (true) { refresh(); delay(500) } }
     MaterialTheme(colorScheme = if (dark) Dark else Light) {
@@ -65,7 +67,7 @@ private enum class Page(val title: String, val glyph: String) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Text("Android Access", style = MaterialTheme.typography.headlineMedium)
-                Text("LOCAL POLICY LAB · ALPHA", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                Text("LOCAL POLICY LAB · ALPHA.2", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text("Simulation only. No ADB, root, Android permissions, real client access or system changes.",
                         Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
@@ -92,15 +94,22 @@ private enum class Page(val title: String, val glyph: String) {
                     Page.APPS -> {
                         Text("Fictional clients", style = MaterialTheme.typography.titleLarge)
                         if (state.mode != LabMode.ACTIVE) Text("Start the simulation on Home to approve a demo capability.")
-                        DemoClient.entries.forEach { client ->
+                        OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("Find fictional clients") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        val clients = DemoClient.entries.filter { it.label.contains(search, ignoreCase = true) }
+                        if (clients.isEmpty()) Text("No matching fictional clients.")
+                        clients.forEach { client ->
                             Panel {
                                 Text(client.label, style = MaterialTheme.typography.titleMedium)
                                 Capability.entries.forEach { cap ->
                                     val grant = state.grants.find { it.client == client && it.capability == cap }
                                     Text(cap.title)
                                     Text(if (grant == null) "Not authorized" else if (grant.once) "One operation" else "Temporary demo grant")
+                                    if (grant != null) {
+                                        val remaining = ((grant.expiresAt - state.now).coerceAtLeast(0) + 999) / 1000
+                                        Text("Expires in " + (remaining / 60) + "m " + (remaining % 60) + "s", style = MaterialTheme.typography.labelMedium)
+                                    }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        if (grant == null) OutlinedButton({ duration = Duration.ONCE; pending = client to cap },
+                                        if (grant == null) OutlinedButton({ lab.beginReview(client, cap); refresh() },
                                             enabled = state.mode == LabMode.ACTIVE) { Text("Review") }
                                         else OutlinedButton({ lab.revoke(client, cap); refresh() }) { Text("Revoke") }
                                         TextButton({ lab.request(client, cap); refresh() }, enabled = state.mode == LabMode.ACTIVE) { Text("Test read") }
@@ -112,8 +121,10 @@ private enum class Page(val title: String, val glyph: String) {
                     Page.ACTIVITY -> {
                         Text("Access Timeline", style = MaterialTheme.typography.titleLarge)
                         Text("Up to 50 in-memory fictional events. No device or app data is collected.")
-                        if (state.events.isEmpty()) Text("No demo events recorded.")
-                        state.events.forEach { event -> Panel { Text("#${event.sequence}", color = MaterialTheme.colorScheme.primary); Text(event.message) } }
+                        FilterChip(selected = filter, onClick = { filter = !filter }, label = { Text("Denials and lockdown only") })
+                        val visible = state.events.filter { !filter || it.message.contains("Denied") || it.message.contains("Lockdown") || it.message.contains("anomaly") }
+                        if (visible.isEmpty()) Text("No matching demo events.")
+                        visible.forEach { event -> Panel { Text("#${event.sequence}", color = MaterialTheme.colorScheme.primary); Text(event.message) } }
                     }
                     Page.TOOLS -> {
                         Text("Access Doctor", style = MaterialTheme.typography.titleLarge)
@@ -134,7 +145,7 @@ private enum class Page(val title: String, val glyph: String) {
                                 Text("Dark appearance", Modifier.weight(1f))
                                 Switch(checked = dark, onCheckedChange = { dark = it })
                             }
-                            Text("Demo grants are revoked when the activity stops. All state is in memory.")
+                            Text("Demo grants and pending reviews are revoked when the activity stops. All security state is in memory.")
                             Text("No accounts, telemetry, cloud sync or privileged access.")
                         }
                     }
@@ -142,12 +153,13 @@ private enum class Page(val title: String, val glyph: String) {
                 Spacer(Modifier.height(16.dp))
             }
         }
-        pending?.let { pair ->
-            AlertDialog(onDismissRequest = { pending = null }, title = { Text("Review demo request") },
+        state.review?.let { review ->
+            AlertDialog(onDismissRequest = { lab.cancelReview(review.id); refresh() }, title = { Text("Review demo request") },
                 text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(pair.first.label)
-                    Text(pair.second.title)
+                    Text(review.client.label)
+                    Text(review.capability.title)
                     Text("This authorizes only a fictional read inside the local simulation.")
+                    Text("Review expires in " + (((review.expiresAt - state.now).coerceAtLeast(0) + 999) / 1000) + " seconds")
                     Duration.entries.forEach { option ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = duration == option, onClick = { duration = option })
@@ -155,9 +167,9 @@ private enum class Page(val title: String, val glyph: String) {
                         }
                     }
                 } }, confirmButton = { TextButton({
-                    lab.grant(pair.first, pair.second, duration); pending = null; refresh()
+                    lab.approve(review.id, duration); refresh()
                 }, enabled = state.mode == LabMode.ACTIVE) { Text("Approve demo") } },
-                dismissButton = { TextButton({ lab.deny(pair.first, pair.second); pending = null; refresh() }) { Text("Deny") } })
+                dismissButton = { TextButton({ lab.denyReview(review.id); refresh() }) { Text("Deny") } })
         }
     }
 }
