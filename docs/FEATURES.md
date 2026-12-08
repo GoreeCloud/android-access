@@ -1,6 +1,6 @@
 # Features
 
-No verified implementation yet.
+The Alpha.1 branch contains a nonprivileged simulated policy model and native UI; see ALPHA1.md. No real system-access functionality is implemented. Runtime qualification remains pending.
 
 I will deliver the following capabilities, subject to Android permission boundaries and qualification.
 
