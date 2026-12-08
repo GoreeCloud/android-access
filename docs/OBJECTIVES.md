@@ -1,0 +1,3 @@
+# Objectives
+
+I will use Shizuku as the primary architectural reference and App Manager as an adjacent management UX reference. My goals are parity in supported user-approved activation and client lifecycle, then differentiated capability-level consent, expiring grants, transparent audits, profiles, diagnostics, accessible adaptive native UI and ecosystem interoperability. ADB shell is not root. Existing Shizuku clients must explicitly integrate the Access SDK or a separately qualified compatibility interface; no drop-in compatibility claim. Compare against specific audited revisions and verified devices before asserting competitive superiority.
