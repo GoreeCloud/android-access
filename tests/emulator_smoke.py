@@ -1,0 +1,99 @@
+"""Local read-only QA AVD smoke test. Never target a physical device."""
+import argparse
+import pathlib
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+PKG = "com.goreecloud.androidaccess"
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--adb", required=True)
+    p.add_argument("--serial", required=True)
+    p.add_argument("--apk", type=pathlib.Path, required=True)
+    p.add_argument("--evidence", type=pathlib.Path, required=True)
+    args = p.parse_args()
+    if not re.fullmatch(r"emulator-[0-9]+", args.serial):
+        raise SystemExit("Only a disposable, authorized local emulator is permitted.")
+    if not args.apk.is_file():
+        raise SystemExit("APK missing")
+    def adb(*cmd):
+        return subprocess.check_output([args.adb, "-s", args.serial, *cmd], timeout=30)
+    if adb("shell", "getprop", "ro.boot.qemu").strip() != b"1" and adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1":
+        raise SystemExit("Emulator identity not verified")
+    args.evidence.mkdir(parents=True, exist_ok=False)
+    def nodes():
+        adb("shell", "uiautomator", "dump", "/data/local/tmp/android-access-smoke.xml")
+        raw = adb("exec-out", "cat", "/data/local/tmp/android-access-smoke.xml")
+        (args.evidence / "last-ui.xml").write_bytes(raw)
+        return list(ET.fromstring(raw).iter("node"))
+    def label(n):
+        return " ".join(filter(None, [n.get("text"), n.get("content-desc")]))
+    def wait(s, tries=6):
+        last = []
+        for _ in range(tries):
+            try:
+                last = nodes()
+                for n in last:
+                    if n.get("package") == PKG and s in label(n):
+                        return n
+            except (subprocess.SubprocessError, ET.ParseError):
+                pass
+            time.sleep(0.5)
+        # Do not print other apps' UI text.
+        print("Packages observed:", sorted({n.get("package", "") for n in last}), flush=True)
+        print("Android Access labels:", [label(n) for n in last if n.get("package")==PKG and label(n)], flush=True)
+        raise AssertionError("Missing expected UI: " + s)
+    def tap(s):
+        n=wait(s)
+        bounds=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
+        if len(bounds)!=4 or bounds[0]>=bounds[2] or bounds[1]>=bounds[3]:
+            raise AssertionError("Invalid target bounds: "+s)
+        adb("shell","input","tap",str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
+        time.sleep(.5)
+    def launch():
+        result=adb("shell","am","start","-W","-n",PKG+"/.MainActivity").decode(errors="replace")
+        print(result,flush=True)
+        if "Status: ok" not in result:
+            raise AssertionError("Activity launch not confirmed")
+    try:
+        print("API",adb("shell","getprop","ro.build.version.sdk").decode().strip(),flush=True)
+        adb("shell","input","keyevent","KEYCODE_WAKEUP")
+        # Dismiss only the ordinary keyguard on the disposable QA emulator; no credential bypass.
+        adb("shell","wm","dismiss-keyguard")
+        print(adb("install","-r",str(args.apk)).decode(),flush=True)
+        launch()
+        wait("Simulation only")
+        (args.evidence / "home.png").write_bytes(adb("exec-out","screencap","-p"))
+        tap("Start simulation"); wait("Simulation active")
+        tap("Apps"); wait("Fictional clients"); tap("Review"); wait("Review expires in")
+        tap("Approve demo"); wait("One operation")
+        tap("Test read")
+        tap("Activity"); wait("Allowed fictional read")
+        print("PASS consent and single-use read",flush=True)
+        tap("Home"); tap("Lockdown"); wait("Lockdown enabled")
+        adb("shell","input","keyevent","KEYCODE_HOME"); time.sleep(1); launch()
+        wait("Lockdown enabled"); tap("Clear lockdown"); wait("Ready to explore")
+        print("PASS lockdown across background",flush=True)
+        tap("Start simulation")
+        adb("shell","input","keyevent","KEYCODE_HOME"); time.sleep(1); launch()
+        wait("Ready to explore")
+        print("PASS foreground revocation",flush=True)
+        (args.evidence / "final.png").write_bytes(adb("exec-out","screencap","-p"))
+        print("EMULATOR SMOKE PASSED",flush=True)
+    except Exception:
+        # Evidence is retained privately. Capture only the target app if it remains foreground.
+        try:
+            out=adb("shell","dumpsys","activity","activities").decode(errors="replace")
+            relevant=[line.strip() for line in out.splitlines() if ("ResumedActivity" in line or "topResumedActivity" in line)]
+            print("Foreground evidence:",relevant,flush=True)
+            pid=adb("shell","pidof",PKG).decode().strip()
+            if pid.isdigit():
+                print(adb("logcat","-d","--pid="+pid,"-s","AndroidRuntime:E").decode(errors="replace")[-3000:],flush=True)
+        except subprocess.SubprocessError:
+            pass
+        raise
+if __name__=="__main__":
+    main()

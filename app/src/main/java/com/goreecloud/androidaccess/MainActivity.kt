@@ -12,22 +12,40 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
+class LabViewModel : ViewModel() {
+    val lab = PolicyLab { SystemClock.elapsedRealtime() }
+}
 class MainActivity : ComponentActivity() {
-    private val lab = PolicyLab { SystemClock.elapsedRealtime() }
+    private val model by lazy { ViewModelProvider(this)[LabViewModel::class.java] }
+    private var resumed by mutableStateOf(false)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { AccessApp(lab) }
+        setContent { AccessApp(model.lab, resumed) }
     }
-    override fun onStop() {
-        lab.stop()
-        super.onStop()
+    override fun onResume() {
+        super.onResume()
+        model.lab.enterForeground()
+        resumed = true
+    }
+    override fun onPause() {
+        model.lab.leaveForeground()
+        resumed = false
+        super.onPause()
     }
 }
 
@@ -37,11 +55,31 @@ private val Slate = Color(0xFF20292E)
 private val Dark = darkColorScheme(primary = Jade, onPrimary = Color(0xFF14382C), background = Graphite,
     surface = Slate, onSurface = Color(0xFFE6EFF0), surfaceVariant = Color(0xFF344147), onSurfaceVariant = Color(0xFFC4D0D3))
 private val Light = lightColorScheme(primary = Color(0xFF24634F), surface = Color(0xFFF0F5F3), background = Color(0xFFF8FBFA))
-private enum class Page(val title: String, val glyph: String) {
-    HOME("Home", "⌂"), APPS("Apps", "▦"), ACTIVITY("Activity", "≋"), TOOLS("Tools", "◇"), SETTINGS("Settings", "⚙")
+private enum class Page(val title: String) {
+    HOME("Home"), APPS("Apps"), ACTIVITY("Activity"), TOOLS("Tools"), SETTINGS("Settings")
+}
+@Composable private fun PageIcon(page: Page) {
+    val color = LocalContentColor.current
+    Canvas(Modifier.size(24.dp)) {
+        val u = size.width / 24f
+        val stroke = Stroke(width = 1.8f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        fun line(x1: Float,y1: Float,x2: Float,y2: Float) = drawLine(color,Offset(x1*u,y1*u),Offset(x2*u,y2*u),1.8f*u,StrokeCap.Round)
+        fun path(vararg points: Float) {
+            val p=Path(); p.moveTo(points[0]*u,points[1]*u)
+            for(i in 2 until points.size step 2) p.lineTo(points[i]*u,points[i+1]*u)
+            drawPath(p,color,style=stroke)
+        }
+        when(page) {
+            Page.HOME -> path(3f,10f,12f,3f,21f,10f,19f,10f,19f,21f,14f,21f,14f,15f,10f,15f,10f,21f,5f,21f,5f,10f,3f,10f)
+            Page.APPS -> for(x in listOf(4f,14f)) for(y in listOf(4f,14f)) path(x,y,x+6,y,x+6,y+6,x,y+6,x,y)
+            Page.ACTIVITY -> path(2f,12f,6f,12f,9f,5f,13f,19f,16f,12f,22f,12f)
+            Page.TOOLS -> { drawCircle(color,6f*u,Offset(10f*u,10f*u),style=stroke); line(14f,14f,21f,21f); line(7f,10f,13f,10f); line(10f,7f,10f,13f) }
+            Page.SETTINGS -> { drawCircle(color,5f*u,Offset(12f*u,12f*u),style=stroke); for (i in 0..7) { val a=i*Math.PI/4; line((12+7*kotlin.math.cos(a)).toFloat(),(12+7*kotlin.math.sin(a)).toFloat(),(12+10*kotlin.math.cos(a)).toFloat(),(12+10*kotlin.math.sin(a)).toFloat()) } }
+        }
+    }
 }
 
-@Composable private fun AccessApp(lab: PolicyLab) {
+@Composable private fun AccessApp(lab: PolicyLab, resumed: Boolean) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var dark by rememberSaveable { mutableStateOf(true) }
     var state by remember { mutableStateOf(lab.snapshot()) }
@@ -49,25 +87,36 @@ private enum class Page(val title: String, val glyph: String) {
     var search by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(false) }
     fun refresh() { state = lab.snapshot() }
-    LaunchedEffect(lab) { while (true) { refresh(); delay(500) } }
+    LaunchedEffect(lab, resumed) { refresh(); while (resumed) { delay(500); refresh() } }
     MaterialTheme(colorScheme = if (dark) Dark else Light) {
-        Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        val expanded = maxWidth >= 600.dp
+        Row(Modifier.fillMaxSize()) {
+        if (expanded) NavigationRail(Modifier.statusBarsPadding().navigationBarsPadding(), containerColor = MaterialTheme.colorScheme.surface) {
+            Spacer(Modifier.height(16.dp))
+            Page.entries.forEach { p -> NavigationRailItem(selected = page == p, onClick = { page = p }, icon = { PageIcon(p) }, label = { Text(p.title) }) }
+        }
+        Scaffold(modifier = Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.background, bottomBar = {
+            if (!expanded) {
             Surface(shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).navigationBarsPadding()) {
                 NavigationBar(containerColor = Color.Transparent, windowInsets = WindowInsets(0,0,0,0)) {
                     Page.entries.forEach { p ->
                         NavigationBarItem(selected = page == p, onClick = { page = p },
-                            icon = { Text(p.glyph, style = MaterialTheme.typography.titleLarge) },
+                            icon = { PageIcon(p) },
                             label = { Text(p.title) })
                     }
                 }
             }
+            }
         }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp).verticalScroll(rememberScrollState()),
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            key(page) {
+            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 20.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Text("Android Access", style = MaterialTheme.typography.headlineMedium)
-                Text("LOCAL POLICY LAB · ALPHA.2", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                Text("LOCAL POLICY LAB · ALPHA.3", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text("Simulation only. No ADB, root, Android permissions, real client access or system changes.",
                         Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
@@ -110,9 +159,9 @@ private enum class Page(val title: String, val glyph: String) {
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         if (grant == null) OutlinedButton({ lab.beginReview(client, cap); refresh() },
-                                            enabled = state.mode == LabMode.ACTIVE) { Text("Review") }
+                                            enabled = state.foreground && state.mode == LabMode.ACTIVE) { Text("Review") }
                                         else OutlinedButton({ lab.revoke(client, cap); refresh() }) { Text("Revoke") }
-                                        TextButton({ lab.request(client, cap); refresh() }, enabled = state.mode == LabMode.ACTIVE) { Text("Test read") }
+                                        TextButton({ lab.request(client, cap); refresh() }, enabled = state.foreground && state.mode == LabMode.ACTIVE) { Text("Test read") }
                                     }
                                 }
                             }
@@ -122,9 +171,9 @@ private enum class Page(val title: String, val glyph: String) {
                         Text("Access Timeline", style = MaterialTheme.typography.titleLarge)
                         Text("Up to 50 in-memory fictional events. No device or app data is collected.")
                         FilterChip(selected = filter, onClick = { filter = !filter }, label = { Text("Denials and lockdown only") })
-                        val visible = state.events.filter { !filter || it.message.contains("Denied") || it.message.contains("Lockdown") || it.message.contains("anomaly") }
+                        val visible = state.events.filter { !filter || it.kind == EventKind.DENIED || it.kind == EventKind.SECURITY }
                         if (visible.isEmpty()) Text("No matching demo events.")
-                        visible.forEach { event -> Panel { Text("#${event.sequence}", color = MaterialTheme.colorScheme.primary); Text(event.message) } }
+                        visible.forEach { event -> Panel { Text("#${event.sequence} · " + event.kind.name.lowercase().replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.primary); Text(event.message) } }
                     }
                     Page.TOOLS -> {
                         Text("Access Doctor", style = MaterialTheme.typography.titleLarge)
@@ -145,17 +194,21 @@ private enum class Page(val title: String, val glyph: String) {
                                 Text("Dark appearance", Modifier.weight(1f))
                                 Switch(checked = dark, onCheckedChange = { dark = it })
                             }
-                            Text("Demo grants and pending reviews are revoked when the activity stops. All security state is in memory.")
+                            Text("Demo grants and pending reviews are revoked when the app pauses. Lockdown survives screen recreation but not process restart. All security state is in memory.")
                             Text("No accounts, telemetry, cloud sync or privileged access.")
                         }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
             }
+            }
+            }
+        }
+        }
         }
         state.review?.let { review ->
             AlertDialog(onDismissRequest = { lab.cancelReview(review.id); refresh() }, title = { Text("Review demo request") },
-                text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(review.client.label)
                     Text(review.capability.title)
                     Text("This authorizes only a fictional read inside the local simulation.")
@@ -168,7 +221,7 @@ private enum class Page(val title: String, val glyph: String) {
                     }
                 } }, confirmButton = { TextButton({
                     lab.approve(review.id, duration); refresh()
-                }, enabled = state.mode == LabMode.ACTIVE) { Text("Approve demo") } },
+                }, enabled = state.foreground && state.mode == LabMode.ACTIVE) { Text("Approve demo") } },
                 dismissButton = { TextButton({ lab.denyReview(review.id); refresh() }) { Text("Deny") } })
         }
     }

@@ -5,13 +5,31 @@ import org.junit.Test
 
 class PolicyLabTest {
     private var time = 1000L
-    private val lab = PolicyLab { time }
+    private val lab = PolicyLab { time }.also { it.enterForeground() }
     private val a = DemoClient.STORE
     private val b = DemoClient.DIAGNOSTICS
     private val cap = Capability.PACKAGE
     private fun grant(client: DemoClient, capability: Capability, duration: Duration): Boolean {
         val r = lab.beginReview(client, capability) ?: return false
         return lab.approve(r.id, duration)
+    }
+    @Test fun backgroundCannotStartOrApprove() {
+        val fresh = PolicyLab { time }; assertFalse(fresh.start()); fresh.enterForeground(); assertTrue(fresh.start())
+        val r = fresh.beginReview(a, cap)!!; fresh.leaveForeground()
+        assertFalse(fresh.start()); assertFalse(fresh.approve(r.id, Duration.FIVE))
+        fresh.enterForeground(); assertTrue(fresh.start()); assertFalse(fresh.approve(r.id, Duration.FIVE))
+    }
+    @Test fun pauseRevokesAllAndPreservesLockdown() {
+        lab.start(); grant(a,cap,Duration.FIVE); lab.leaveForeground()
+        assertTrue(lab.snapshot().grants.isEmpty()); assertEquals(LabMode.STOPPED,lab.snapshot().mode)
+        lab.enterForeground(); lab.start(); lab.lockdown(); lab.leaveForeground()
+        assertFalse(lab.reset()); lab.enterForeground(); assertEquals(LabMode.LOCKED,lab.snapshot().mode)
+        assertTrue(lab.reset()); assertFalse(lab.request(a,cap))
+    }
+    @Test fun eventClassification() {
+        lab.start(); lab.request(a,cap); grant(a,cap,Duration.ONCE); lab.request(a,cap); lab.leaveForeground()
+        val kinds=lab.snapshot().events.map { it.kind }.toSet()
+        assertTrue(kinds.containsAll(EventKind.entries))
     }
     @Test fun reviewExpiresAtBoundary() {
         lab.start(); val r=lab.beginReview(a, cap)!!; time += 60_000
