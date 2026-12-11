@@ -32,7 +32,7 @@ jobs:
       - name: Verify resolved runtime inputs
         run: |
           set -eu -o pipefail
-          python3 -m unittest discover -s tests -p test_runtime_evidence.py
+          python3 -m unittest discover -s tests -p 'test_runtime_*.py'
           gradle --offline --no-daemon -I tools/runtime-evidence.init.gradle :app:runtimeEvidence
           python3 tests/runtime_evidence.py app/build/reports/runtime-evidence.json app/build/outputs/apk/debug/app-debug.apk
       - name: Stage verified APK

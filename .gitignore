@@ -6,3 +6,7 @@ local.properties
 .idea/
 
 .kotlin/
+
+# Local Python verification output
+__pycache__/
+*.pyc

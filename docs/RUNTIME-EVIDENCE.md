@@ -11,3 +11,5 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p test_runtime_
 Repeated selections with the same identity and bytes are consolidated; inconsistent bytes for one identity fail the task. The report contains coordinates, filenames, byte counts and SHA-256 digests, not host paths. The validator checks schema, sorted unique identities, format and exact APK hash. It does not independently rehash the source libraries; the Gradle generator does that. The report is a resolved runtime input inventory, not a complete packaged-component SBOM, signed attestation, license review or vulnerability scan. Do not use an empty advisory result or stale database as release clearance.
 
 Alpha.10 exact local application ebd29c7: 65 observed Gradle selections, 64 unique artifact identities; duplicate AndroidX core selection had identical bytes. Six evidence-validator tests passed. No application code change or version bump for this tool.
+
+For the partial CycloneDX conversion and bounded local advisory review, see [Dependency advisories](DEPENDENCY-ADVISORIES.md).
