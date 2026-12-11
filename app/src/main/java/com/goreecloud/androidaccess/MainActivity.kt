@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
@@ -101,7 +102,6 @@ private enum class Page(val title: String) {
     var state by remember { mutableStateOf(lab.snapshot()) }
     var duration by remember(state.review?.id) { mutableStateOf(Duration.ONCE) }
     var search by rememberSaveable { mutableStateOf("") }
-    var filter by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("appearance_and_guidance", Context.MODE_PRIVATE) }
     var dark by remember(preferences) { mutableStateOf(preferences.getBoolean("dark_appearance", true)) }
@@ -219,10 +219,59 @@ private enum class Page(val title: String) {
                     Page.ACTIVITY -> {
                         Text("Access Timeline", style = MaterialTheme.typography.titleLarge)
                         Text("Up to 50 in-memory fictional events. No device or app data is collected.")
-                        FilterChip(selected = filter, onClick = { filter = !filter }, label = { Text("Denials and lockdown only") })
-                        val visible = state.events.filter { !filter || it.kind == EventKind.DENIED || it.kind == EventKind.SECURITY }
-                        if (visible.isEmpty()) Text("No matching demo events.")
-                        visible.forEach { event -> Panel { Text("#${event.sequence} · " + event.kind.name.lowercase().replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.primary); Text(event.message) } }
+                        var timelineFilter by remember(foregroundEpoch) { mutableStateOf(TimelineFilter.ALL) }
+                        var timelineQuery by remember(foregroundEpoch) { mutableStateOf("") }
+                        var choosingFilter by remember(foregroundEpoch) { mutableStateOf(false) }
+                        OutlinedTextField(
+                            value = timelineQuery,
+                            onValueChange = { timelineQuery = it.take(TIMELINE_QUERY_LIMIT) },
+                            label = { Text("Search demo events") },
+                            supportingText = { Text("Search messages, categories or #event numbers. Not saved.") },
+                            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        OutlinedButton({ choosingFilter = true }, Modifier.fillMaxWidth()) {
+                            Text("Filter: ${timelineFilter.label}")
+                        }
+                        if (choosingFilter && resumed) {
+                            AlertDialog(
+                                onDismissRequest = { choosingFilter = false },
+                                title = { Text("Event category") },
+                                text = {
+                                    Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+                                        TimelineFilter.entries.forEach { option ->
+                                            Row(
+                                                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                                    .selectable(selected = timelineFilter == option, role = Role.RadioButton,
+                                                        onClick = { timelineFilter = option; choosingFilter = false }),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                RadioButton(selected = timelineFilter == option, onClick = null)
+                                                Text("${option.label} (${state.events.count(option::includes)})",
+                                                    Modifier.padding(start = 12.dp))
+                                            }
+                                        }
+                                    }
+                                },
+                                confirmButton = { TextButton({ choosingFilter = false }) { Text("Cancel") } }
+                            )
+                        }
+                        val visible = selectTimelineEvents(state.events, timelineFilter, timelineQuery)
+                        Text("Showing ${visible.size} of ${state.events.size} demo events", style = MaterialTheme.typography.labelMedium)
+                        if (timelineFilter != TimelineFilter.ALL || timelineQuery.isNotEmpty()) {
+                            TextButton({ timelineFilter = TimelineFilter.ALL; timelineQuery = "" }) {
+                                Text("Reset timeline filters")
+                            }
+                        }
+                        if (visible.isEmpty()) Text(if (state.events.isEmpty()) "No demo events yet." else "No matching demo events.")
+                        visible.forEach { event ->
+                            Panel {
+                                Text("#${event.sequence} · " + event.kind.name.lowercase().replaceFirstChar { it.uppercase() },
+                                    color = MaterialTheme.colorScheme.primary)
+                                Text(event.message)
+                            }
+                        }
                     }
                     Page.TOOLS -> {
                         Text("Access Doctor", style = MaterialTheme.typography.titleLarge)
