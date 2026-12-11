@@ -101,7 +101,6 @@ private enum class Page(val title: String) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var state by remember { mutableStateOf(lab.snapshot()) }
     var duration by remember(state.review?.id) { mutableStateOf(Duration.ONCE) }
-    var search by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("appearance_and_guidance", Context.MODE_PRIVATE) }
     var dark by remember(preferences) { mutableStateOf(preferences.getBoolean("dark_appearance", true)) }
@@ -184,6 +183,36 @@ private enum class Page(val title: String) {
                         if (state.grants.isNotEmpty() || state.review != null) {
                             OutlinedButton({ lab.revokeAll(); refresh() }, Modifier.fillMaxWidth()) { Text("Revoke all demo grants") }
                         }
+                        var showSessions by remember(foregroundEpoch) { mutableStateOf(false) }
+                        val sessions = visibleDemoSessions(state)
+                        OutlinedButton({ refresh(); showSessions = true }, Modifier.fillMaxWidth(),
+                            enabled = resumed && state.foreground) { Text("View demo sessions") }
+                        if (showSessions && resumed && state.foreground) {
+                            AlertDialog(
+                                onDismissRequest = { showSessions = false },
+                                title = { Text("Access Sessions") },
+                                text = {
+                                    Column(Modifier.verticalScroll(rememberScrollState()),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Text("Read-only fictional grant overview. Not Android permissions.")
+                                        Text("Active demo sessions: ${sessions.size}",
+                                            style = MaterialTheme.typography.titleMedium)
+                                        if (sessions.isEmpty()) Text("No active demo sessions.")
+                                        else sessions.forEach { session ->
+                                            HorizontalDivider()
+                                            Text(session.client.label, style = MaterialTheme.typography.titleSmall)
+                                            Text(session.capability.title)
+                                            Text(if (session.once) "One operation remaining" else "Temporary demo session")
+                                            Text("Expires in ${session.remainingSeconds / 60}m ${session.remainingSeconds % 60}s",
+                                                style = MaterialTheme.typography.labelMedium)
+                                        }
+                                        Text("Sessions are ordered by nearest expiry. Pausing the app revokes demo grants.",
+                                            style = MaterialTheme.typography.bodySmall)
+                                    }
+                                },
+                                confirmButton = { TextButton({ showSessions = false }) { Text("Close sessions") } }
+                            )
+                        }
                         Text("Recent activity", style = MaterialTheme.typography.titleLarge)
                         if (state.events.isEmpty()) Text("No events yet. Start a simulation to explore.")
                         state.events.take(3).forEach { Text(it.message) }
@@ -191,7 +220,10 @@ private enum class Page(val title: String) {
                     Page.APPS -> {
                         Text("Fictional clients", style = MaterialTheme.typography.titleLarge)
                         if (state.mode != LabMode.ACTIVE) Text("Start the simulation on Home to approve a demo capability.")
-                        OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("Find fictional clients") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        var search by remember(foregroundEpoch) { mutableStateOf("") }
+                        OutlinedTextField(value = search, onValueChange = { search = it.take(120) },
+                            label = { Text("Find fictional clients") }, modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false), singleLine = true)
                         val clients = DemoClient.entries.filter { it.label.contains(search, ignoreCase = true) }
                         if (clients.isEmpty()) Text("No matching fictional clients.")
                         clients.forEach { client ->
