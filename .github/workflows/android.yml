@@ -29,9 +29,27 @@ jobs:
       - run: |
           set -o pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print app/build/outputs/apk/debug/app-debug.apk | python3 tests/apk_contract.py
+      - name: Stage verified APK
+        run: |
+          set -eu -o pipefail
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p "$RUNNER_TEMP/verified-apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/verified-apk/"
+          cd "$RUNNER_TEMP/verified-apk"
+          sha256sum app-debug.apk > SHA256SUMS
+          cat SHA256SUMS
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD > source-revision.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-android-apk-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/verified-apk/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
   android-runtime:
     # A disposable GitHub-hosted VM only; never attach a family device or a self-hosted runner.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -42,9 +60,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
-        with:
-          gradle-version: "9.7.1"
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
         with:
           packages: platform-tools
@@ -63,13 +78,20 @@ jobs:
           sdkmanager --install "platforms;android-37.1" "build-tools;36.0.0" "emulator" "system-images;android-36;default;x86_64"
           printf 'no\n' | avdmanager create avd -n android_access_ci -k "system-images;android-36;default;x86_64" --device pixel_2
           "$ANDROID_HOME/emulator/emulator" -accel-check
-      - name: Build and verify debug candidate
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: verified-android-apk-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/verified-apk
+      - name: Verify exact transferred candidate
         run: |
           set -eu -o pipefail
-          gradle :app:assembleDebug
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print app/build/outputs/apk/debug/app-debug.apk | python3 tests/apk_contract.py
-          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          cd "$RUNNER_TEMP/verified-apk"
+          test "$(cat source-revision.txt)" = "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)"
+          test "$(wc -l < SHA256SUMS)" = 1
+          test "$(cut -c67- SHA256SUMS)" = app-debug.apk
+          sha256sum --check --strict SHA256SUMS
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app-debug.apk
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print app-debug.apk | python3 "$GITHUB_WORKSPACE/tests/apk_contract.py"
       - name: Run Android-only synthetic acceptance
         shell: bash
         run: |
@@ -86,4 +108,4 @@ jobs:
             sleep 2
           done
           test "$(timeout 5 "$adb" -s emulator-5580 shell getprop sys.boot_completed | tr -d '\r')" = 1
-          timeout 270 python3 -u tests/emulator_smoke.py --adb "$adb" --serial emulator-5580 --apk app/build/outputs/apk/debug/app-debug.apk --evidence "$RUNNER_TEMP/android-access-qa"
+          timeout 270 python3 -u tests/emulator_smoke.py --adb "$adb" --serial emulator-5580 --apk "$RUNNER_TEMP/verified-apk/app-debug.apk" --evidence "$RUNNER_TEMP/android-access-qa"
