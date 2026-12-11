@@ -116,3 +116,11 @@ jobs:
           done
           test "$(timeout 5 "$adb" -s emulator-5580 shell getprop sys.boot_completed | tr -d '\r')" = 1
           timeout 480 python3 -u tests/emulator_smoke.py --adb "$adb" --serial emulator-5580 --apk "$RUNNER_TEMP/verified-apk/app-debug.apk" --evidence "$RUNNER_TEMP/android-access-qa"
+      - name: Retain bounded failure receipt
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-runtime-failure-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/android-access-qa/failure-foreground.txt
+          if-no-files-found: ignore
+          retention-days: 1

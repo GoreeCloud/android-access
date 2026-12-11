@@ -156,7 +156,8 @@ def main():
             pid=adb("shell","pidof",PKG).decode().strip()
             if pid.isdigit():
                 print(adb("logcat","-d","--pid="+pid,"-s","AndroidRuntime:E").decode(errors="replace")[-3000:],flush=True)
-        except subprocess.SubprocessError:
+        except (subprocess.SubprocessError, ET.ParseError, OSError):
+            # Diagnostic failures must not mask the original smoke-test assertion.
             pass
         raise
 if __name__=="__main__":
