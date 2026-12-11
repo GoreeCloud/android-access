@@ -108,4 +108,4 @@ jobs:
             sleep 2
           done
           test "$(timeout 5 "$adb" -s emulator-5580 shell getprop sys.boot_completed | tr -d '\r')" = 1
-          timeout 270 python3 -u tests/emulator_smoke.py --adb "$adb" --serial emulator-5580 --apk "$RUNNER_TEMP/verified-apk/app-debug.apk" --evidence "$RUNNER_TEMP/android-access-qa"
+          timeout 420 python3 -u tests/emulator_smoke.py --adb "$adb" --serial emulator-5580 --apk "$RUNNER_TEMP/verified-apk/app-debug.apk" --evidence "$RUNNER_TEMP/android-access-qa"

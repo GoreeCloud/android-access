@@ -32,10 +32,12 @@ private const val PRIVATE_REPORT = "$REPOSITORY/security/advisories/new"
         catch (_: ActivityNotFoundException) { status = "No browser is available. Nothing was sent." }
         catch (_: SecurityException) { status = "Unable to open the link. Nothing was sent." }
     }
+    val scroll = rememberScrollState()
+    LaunchedEffect(editing, preview != null) { scroll.scrollTo(0) }
     BackHandler { back() }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 24.dp)
-            .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            .verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Spacer(Modifier.height(8.dp))
             TextButton({ back() }) { Text("Back") }
             Text("Support", style = MaterialTheme.typography.headlineMedium)

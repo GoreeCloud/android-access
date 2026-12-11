@@ -36,11 +36,12 @@ class LabViewModel : ViewModel() {
 class MainActivity : ComponentActivity() {
     private val model by lazy { ViewModelProvider(this)[LabViewModel::class.java] }
     private var resumed by mutableStateOf(false)
+    private var foregroundEpoch by mutableLongStateOf(0L)
     private val inspection by lazy { InspectionConnection(this) }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { AccessApp(model.lab, resumed, inspection) }
+        setContent { AccessApp(model.lab, resumed, inspection, foregroundEpoch) }
     }
     override fun onResume() {
         super.onResume()
@@ -48,9 +49,14 @@ class MainActivity : ComponentActivity() {
         inspection.connect()
         resumed = true
     }
+    override fun onDestroy() {
+        inspection.disconnect()
+        super.onDestroy()
+    }
     override fun onPause() {
         model.lab.leaveForeground()
         inspection.disconnect()
+        foregroundEpoch += 1
         resumed = false
         super.onPause()
     }
@@ -86,7 +92,7 @@ private enum class Page(val title: String) {
     }
 }
 
-@Composable private fun AccessApp(lab: PolicyLab, resumed: Boolean, inspection: InspectionConnection) {
+@Composable private fun AccessApp(lab: PolicyLab, resumed: Boolean, inspection: InspectionConnection, foregroundEpoch: Long) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var dark by rememberSaveable { mutableStateOf(true) }
     var state by remember { mutableStateOf(lab.snapshot()) }
@@ -97,8 +103,8 @@ private enum class Page(val title: String) {
     val preferences = remember(context) { context.getSharedPreferences("appearance_and_guidance", Context.MODE_PRIVATE) }
     var showSetup by rememberSaveable { mutableStateOf(!preferences.getBoolean("setup_complete", false)) }
     var setupStep by rememberSaveable { mutableIntStateOf(0) }
-    var diagnostics by remember { mutableStateOf<SelfDiagnostics?>(null) }
-    var support by remember { mutableStateOf(false) }
+    var diagnostics by remember(foregroundEpoch) { mutableStateOf<SelfDiagnostics?>(null) }
+    var support by remember(foregroundEpoch) { mutableStateOf(false) }
     LaunchedEffect(resumed) { if (!resumed) { diagnostics = null; support = false } }
     fun refresh() { state = lab.snapshot() }
     LaunchedEffect(lab, resumed) { refresh(); while (resumed) { delay(500); refresh() } }
@@ -142,7 +148,7 @@ private enum class Page(val title: String) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Text("Android Access", style = MaterialTheme.typography.headlineSmall)
-                Text("LOCAL POLICY LAB · ALPHA.9", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                Text("LOCAL POLICY LAB · ALPHA.10", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                 Text("Simulation only. No ADB, root or system changes.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 when (page) {

@@ -54,8 +54,8 @@ def main():
         print("Packages observed:", sorted({n.get("package", "") for n in last}), flush=True)
         print("Android Access labels:", [label(n) for n in last if n.get("package")==PKG and label(n)], flush=True)
         raise AssertionError("Missing expected UI: " + s)
-    def tap(s):
-        n=wait(s, exact=True, scroll=s in ("Refresh diagnostics", "Review", "Test read", "Dismiss result", "Close inspection"))
+    def tap(s, scroll=False):
+        n=wait(s, exact=True, scroll=scroll or s in ("Refresh diagnostics", "Review", "Test read", "Dismiss result", "Close inspection"))
         bounds=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
         if len(bounds)!=4 or bounds[0]>=bounds[2] or bounds[1]>=bounds[3]:
             raise AssertionError("Invalid target bounds: "+s)
@@ -78,8 +78,15 @@ def main():
         (args.evidence / "home.png").write_bytes(adb("exec-out","screencap","-p"))
         wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
         tap("Tools"); wait("Access Doctor")
-        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.9 (9)")
+        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.10 (10)")
         wait("Runtime API: 36"); wait("Declared permissions: 1"); tap("Close inspection"); wait("Local inspection service: connected", scroll=True); print("PASS own-app diagnostics",flush=True)
+        # Nonexported inspection service must reject an ordinary shell caller.
+        result = subprocess.run([args.adb, "-s", args.serial, "shell", "am", "startservice",
+                                 "-n", PKG + "/.InspectionService"],
+                                capture_output=True, text=True, timeout=20)
+        message = (result.stdout + result.stderr).lower()
+        assert "not exported" in message or "permission denial" in message, "External service start was not explicitly denied"
+        print("PASS nonexported inspection service rejects external start",flush=True)
         tap("Home")
         tap("Start simulation"); wait("Simulation active")
         tap("Apps"); wait("Fictional clients"); tap("Review"); wait("Review expires in")
@@ -102,10 +109,29 @@ def main():
         adb("shell","am","force-stop",PKG); launch()
         wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
         print("PASS process restart recovery gate",flush=True)
+        tap("Tools"); wait("Access Doctor")
+        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.10 (10)")
+        tap("Close inspection"); wait("Local inspection service: connected", scroll=True)
+        print("PASS inspection reconnect after process restart",flush=True)
         tap("Settings"); wait("Preferences"); tap("Support"); wait("Help and troubleshooting")
         wait("Report a vulnerability privately"); tap("Report a bug"); wait("Summary")
         wait("Steps to reproduce")
         print("PASS support discovery and report editor",flush=True)
+        # Only synthetic text, never share to a destination.
+        for field, value in (("Summary","SyntheticQA"),("Steps to reproduce","OpenLab"),("Actual behavior","DemoOnly")):
+            tap(field, scroll=True)
+            adb("shell","input","text",value)
+            adb("shell","input","keyevent","KEYCODE_BACK")
+            wait(value, scroll=True)
+        tap("Preview report",scroll=True)
+        wait("Review report"); wait("SyntheticQA")
+        print("PASS local support preview",flush=True)
+        adb("shell","input","keyevent","KEYCODE_HOME"); time.sleep(1); launch()
+        wait("Preferences")
+        tap("Support"); tap("Report a bug"); wait("Summary")
+        visible = nodes()
+        assert not any("SyntheticQA" in label(n) for n in visible if n.get("package") == PKG)
+        print("PASS support draft discarded after background",flush=True)
         (args.evidence / "final.png").write_bytes(adb("exec-out","screencap","-p"))
         print("EMULATOR SMOKE PASSED",flush=True)
     except Exception:
