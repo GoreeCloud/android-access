@@ -22,10 +22,22 @@ private const val PRIVATE_REPORT = "$REPOSITORY/security/advisories/new"
     var preview by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    fun discardDraft() {
+        confirmDiscard = false
+        preview = null
+        editing = false
+        draft = SupportDraft()
+        status = null
+    }
     fun back() {
-        if (preview != null) preview = null
-        else if (editing) { editing = false; draft = SupportDraft() }
-        else onClose()
+        when {
+            confirmDiscard -> confirmDiscard = false
+            preview != null -> { preview = null; status = null }
+            editing && draft.hasInput -> confirmDiscard = true
+            editing -> discardDraft()
+            else -> onClose()
+        }
     }
     fun open(url: String) {
         try { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
@@ -35,6 +47,16 @@ private const val PRIVATE_REPORT = "$REPOSITORY/security/advisories/new"
     val scroll = rememberScrollState()
     LaunchedEffect(editing, preview != null) { scroll.scrollTo(0) }
     BackHandler { back() }
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text("Discard unfinished report?") },
+            text = { Text("Your report is not saved. Discarding removes your current draft.") },
+            confirmButton = { TextButton({ discardDraft() }) { Text("Discard report") } },
+            dismissButton = { TextButton({ confirmDiscard = false }) { Text("Keep editing") } }
+        )
+    }
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 24.dp)
             .verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -61,11 +83,11 @@ private const val PRIVATE_REPORT = "$REPOSITORY/security/advisories/new"
                             status = "Sharing was blocked. Nothing was sent."
                         }
                     }, Modifier.fillMaxWidth()) { Text("Share reviewed report") }
-                    OutlinedButton({ preview = null }, Modifier.fillMaxWidth()) { Text("Edit report") }
+                    OutlinedButton({ preview = null; status = null }, Modifier.fillMaxWidth()) { Text("Edit report") }
                 }
                 editing -> {
                     Text("Report a bug", style = MaterialTheme.typography.titleLarge)
-                    Text("Draft stays in memory and is discarded on leaving Support or pausing the app. Do not enter passwords, tokens, personal information or exploit details.")
+                    Text("Draft stays in app memory and is discarded when the app pauses, including when you switch apps. Leaving an edited draft asks for confirmation. Your keyboard and device may handle typed text independently. Do not enter passwords, tokens, personal information or exploit details.")
                     OutlinedTextField(value = draft.summary, onValueChange = { draft = draft.copy(summary = it.take(120)) },
                         modifier = Modifier.fillMaxWidth(), label = { Text("Summary") }, singleLine = true)
                     OutlinedTextField(value = draft.steps, onValueChange = { draft = draft.copy(steps = it.take(1600)) },
@@ -88,7 +110,7 @@ private const val PRIVATE_REPORT = "$REPOSITORY/security/advisories/new"
                 else -> {
                     Text("Help and troubleshooting", style = MaterialTheme.typography.titleLarge)
                     Text("Confirm recovery before starting the simulation. A paused app revokes demo grants. Access Doctor inspects only this app.")
-                    Button({ draft = SupportDraft(); editing = true }, Modifier.fillMaxWidth()) { Text("Report a bug") }
+                    Button({ draft = SupportDraft(); status = null; editing = true }, Modifier.fillMaxWidth()) { Text("Report a bug") }
                     Text("Prepare and review a report locally, then share it with a destination you choose. The app does not submit reports automatically.")
                     OutlinedButton({ open(REPOSITORY) }, Modifier.fillMaxWidth()) { Text("Official repository and documentation") }
                     OutlinedButton({ open(PRIVATE_REPORT) }, Modifier.fillMaxWidth()) { Text("Report a vulnerability privately") }

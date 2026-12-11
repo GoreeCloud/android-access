@@ -6,6 +6,17 @@ import org.junit.Test
 class SupportDraftTest {
     private val draft = SupportDraft("Demo issue", "Open the lab", "Works", "Does not work")
     private val build = SelfDiagnostics.Available("0.1.0-alpha.8",8,36,37,30,1,true)
+    @Test fun emptyDraftDoesNotRequireDiscardConfirmation() {
+        assertFalse(SupportDraft().hasInput)
+    }
+    @Test fun incompleteDraftRequiresDiscardConfirmation() {
+        assertTrue(SupportDraft(summary="partial").hasInput)
+        assertTrue(SupportDraft(steps=" ").hasInput)
+        assertTrue(SupportDraft(expected="expected only").hasInput)
+        assertTrue(SupportDraft(actual="actual only").hasInput)
+        assertTrue(SupportDraft(includeBuild=true).hasInput)
+        assertFalse(SupportDraft(summary="partial").valid)
+    }
     @Test fun missingRequiredFieldsCannotRender() {
         assertNull(SupportDraft().render(null))
         assertNull(draft.copy(steps=" ").render(null))

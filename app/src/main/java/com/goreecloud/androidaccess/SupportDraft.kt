@@ -8,6 +8,9 @@ data class SupportDraft(
     val actual: String = "",
     val includeBuild: Boolean = false
 ) {
+    /** Even an incomplete or whitespace-only edit is user input worth confirming before loss. */
+    val hasInput: Boolean get() = summary.isNotEmpty() || steps.isNotEmpty() ||
+        expected.isNotEmpty() || actual.isNotEmpty() || includeBuild
     val valid: Boolean get() = summary.isNotBlank() && summary.length <= 120 &&
         steps.length <= 1600 && expected.length <= 800 && actual.length <= 1600 &&
         actual.isNotBlank() && steps.isNotBlank()

@@ -1,9 +1,11 @@
 # Android Access
 
-Android Access is a planned native, open-source Android-only Shizuku alternative using Kotlin and Jetpack Compose. User-approved ADB and optional existing-root support, scoped local API mediation, granular consent, expiring sessions, audit history, diagnostics and a developer SDK; nonprivileged Alpha.11 development candidate; no live privileged service or release.
+**Your access. Your control.**
+
+Android Access is a planned native, open-source Android-only Shizuku alternative using Kotlin and Jetpack Compose. User-approved ADB and optional existing-root support, scoped local API mediation, granular consent, expiring sessions, audit history, diagnostics and a developer SDK; nonprivileged Alpha.12 development preview; no live privileged service or release.
 
 ## Status
-Alpha.11 development candidate: a native local policy lab for fictional clients. No actual privilege service, client SDK or public release exists. Core functionality is intended to be offline and user-controlled. No exploit, remote privileged interface or unrestricted command proxy is in scope.
+Alpha.12 development preview: a native local policy lab for fictional clients. No actual privilege service, client SDK or public release exists. Core functionality is intended to be offline and user-controlled. No exploit, remote privileged interface or unrestricted command proxy is in scope.
 
 - [Roadmap](docs/ROADMAP.md)
 - [Features](docs/FEATURES.md)
@@ -13,4 +15,4 @@ Alpha.11 development candidate: a native local policy lab for fictional clients.
 Apache-2.0 for first-party materials. No third-party source is incorporated at this baseline.
 
 ## Development
-See [Alpha.11 scope and safety boundaries](docs/ALPHA11.md), [Alpha.10](docs/ALPHA10.md), [Alpha.9](docs/ALPHA9.md), [Alpha.8](docs/ALPHA8.md), [Alpha.7](docs/ALPHA7.md), [Alpha.6](docs/ALPHA6.md), [Alpha.5](docs/ALPHA5.md), [Alpha.4](docs/ALPHA4.md), [Alpha.3](docs/ALPHA3.md), [Alpha.2](docs/ALPHA2.md) and [Alpha.1](docs/ALPHA1.md). Use Gradle 9.7.1, JDK 21 and Android SDK 37.1; run the Android verification workflow or its documented Gradle tasks. Build tooling compatibility and full runtime qualification remain under review.
+See [Alpha.12 Support draft protection](docs/ALPHA12.md), [Alpha.11 scope and safety boundaries](docs/ALPHA11.md), [Alpha.10](docs/ALPHA10.md), [Alpha.9](docs/ALPHA9.md), [Alpha.8](docs/ALPHA8.md), [Alpha.7](docs/ALPHA7.md), [Alpha.6](docs/ALPHA6.md), [Alpha.5](docs/ALPHA5.md), [Alpha.4](docs/ALPHA4.md), [Alpha.3](docs/ALPHA3.md), [Alpha.2](docs/ALPHA2.md) and [Alpha.1](docs/ALPHA1.md). Use Gradle 9.7.1, JDK 21 and Android SDK 37.1; run the Android verification workflow or its documented Gradle tasks. Build tooling compatibility and full runtime qualification remain under review.
