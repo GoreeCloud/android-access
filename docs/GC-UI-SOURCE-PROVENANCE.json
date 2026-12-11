@@ -1,0 +1,36 @@
+{
+  "repository": "GoreeCloud/gc-ui",
+  "revision": "3e7b713f0dd8d0308dfaaae91b724f976db319d3",
+  "files": [
+    {
+      "source": "LICENSE",
+      "git_blob": "1ca5ac91dfb32202f113f4686d593d127fafde11",
+      "sha256": "cf6d03d1d5b1a0bf28ce369c3df4a9386ca5fe1449014a2f540a8d21181a10f6",
+      "bytes": 1067
+    },
+    {
+      "source": "android/material3-expressive/gc-ui-compose/src/main/java/com/goreecloud/ui/material3/GeneratedGoreePalettes.kt",
+      "git_blob": "b6a1e120da8af0403e0af99eb46a87b1a59da1f4",
+      "sha256": "597796d5d63c2ec423bafe68a1dc7a2e9c6fdc2e139b327be8f57ee136be4a86",
+      "bytes": 9065
+    },
+    {
+      "source": "android/material3-expressive/gc-ui-compose/src/main/java/com/goreecloud/ui/material3/GoreeCloudExpressiveTheme.kt",
+      "git_blob": "60afbcf66a1589d09f958a7384195566216b1e6e",
+      "sha256": "37296da1d7e5a5ae44ced25bf26c1fec006fe1d39db30729f8b0e39063053d9a",
+      "bytes": 4361
+    },
+    {
+      "source": "android/material3-expressive/gc-ui-compose/src/test/java/com/goreecloud/ui/material3/GeneratedGoreePalettesTest.kt",
+      "git_blob": "166ed240b1eac07d18c02f1398a23b2e96c37185",
+      "sha256": "e2644ea0f870aecac7a68b32d141ead89ea43297dd1f76003d3dab8affe0dc6f",
+      "bytes": 2895
+    }
+  ],
+  "consumer_mapping": {
+    "LICENSE": "app/src/main/assets/licenses/gc-ui-MIT.txt",
+    "GeneratedGoreePalettes.kt": "app/src/main/java/com/goreecloud/ui/material3/GeneratedGoreePalettes.kt",
+    "GoreeCloudExpressiveTheme.kt": "app/src/main/java/com/goreecloud/ui/material3/GoreeCloudExpressiveTheme.kt",
+    "GeneratedGoreePalettesTest.kt": "app/src/test/java/com/goreecloud/ui/material3/GeneratedGoreePalettesTest.kt"
+  }
+}

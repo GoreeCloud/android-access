@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.goreecloud.ui.material3.GoreeCloudExpressiveTheme
+import com.goreecloud.ui.material3.GoreeAccent
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
@@ -67,12 +69,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val Jade = Color(0xFFA7DEC6)
-private val Graphite = Color(0xFF101518)
-private val Slate = Color(0xFF20292E)
-private val Dark = darkColorScheme(primary = Jade, onPrimary = Color(0xFF14382C), background = Graphite,
-    surface = Slate, onSurface = Color(0xFFE6EFF0), surfaceVariant = Color(0xFF344147), onSurfaceVariant = Color(0xFFC4D0D3))
-private val Light = lightColorScheme(primary = Color(0xFF24634F), surface = Color(0xFFF0F5F3), background = Color(0xFFF8FBFA))
 private enum class Page(val title: String) {
     HOME("Home"), APPS("Apps"), ACTIVITY("Activity"), TOOLS("Tools"), SETTINGS("Settings")
 }
@@ -114,7 +110,8 @@ private enum class Page(val title: String) {
     LaunchedEffect(resumed) { if (!resumed) { diagnostics = null; readiness = null; support = false } }
     fun refresh() { state = lab.snapshot() }
     LaunchedEffect(lab, resumed) { refresh(); while (resumed) { delay(500); refresh() } }
-    MaterialTheme(colorScheme = if (dark) Dark else Light) {
+    GoreeCloudExpressiveTheme(darkTheme = dark, accent = GoreeAccent.Moss,
+        dynamicWallpaperColors = false, reduceMotion = true) {
         if (support) {
             SupportScreen(onClose = { support = false }, readBuild = { inspection.inspect() })
         } else if (showSetup) {
