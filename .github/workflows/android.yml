@@ -29,12 +29,18 @@ jobs:
       - run: |
           set -o pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print app/build/outputs/apk/debug/app-debug.apk | python3 tests/apk_contract.py
+      - name: Verify resolved runtime inputs
+        run: |
+          set -eu -o pipefail
+          python3 -m unittest discover -s tests -p test_runtime_evidence.py
+          gradle --offline --no-daemon -I tools/runtime-evidence.init.gradle :app:runtimeEvidence
+          python3 tests/runtime_evidence.py app/build/reports/runtime-evidence.json app/build/outputs/apk/debug/app-debug.apk
       - name: Stage verified APK
         run: |
           set -eu -o pipefail
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
           mkdir -p "$RUNNER_TEMP/verified-apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/verified-apk/"
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/reports/runtime-evidence.json "$RUNNER_TEMP/verified-apk/"
           cd "$RUNNER_TEMP/verified-apk"
           sha256sum app-debug.apk > SHA256SUMS
           cat SHA256SUMS
@@ -90,6 +96,7 @@ jobs:
           test "$(wc -l < SHA256SUMS)" = 1
           test "$(cut -c67- SHA256SUMS)" = app-debug.apk
           sha256sum --check --strict SHA256SUMS
+          python3 "$GITHUB_WORKSPACE/tests/runtime_evidence.py" runtime-evidence.json app-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app-debug.apk
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print app-debug.apk | python3 "$GITHUB_WORKSPACE/tests/apk_contract.py"
       - name: Run Android-only synthetic acceptance
