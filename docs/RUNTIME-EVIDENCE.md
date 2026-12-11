@@ -21,3 +21,15 @@ python3 tests/runtime_admission.py app/build/reports/runtime-evidence.json app/b
 ```
 
 A mismatch is a review blocker, not a reason to auto-refresh the baseline. This is post-resolution runtime-input verification, not a pre-execution build-plugin security guarantee.
+
+## Independent APK payload comparison
+
+For already provenance- and signature-verified APKs in a private workspace, compare exact uncompressed non-directory ZIP entries without extraction or execution. Linux/POSIX JDK build environment; regular-file inputs only; bounded APK size, entry count and total expanded bytes. Unsafe names, duplicate entries, encrypted entries and unsupported file types fail closed. This is not a general untrusted-archive sandbox, signature verifier, APK signing-block equivalence proof, or runtime acceptance.
+
+```sh
+umask 077
+python3 tests/runtime_apk_comparison.py FIRST.apk SECOND.apk --require-equal --output NEW_PRIVATE_RECEIPT.json
+python3 -m unittest discover -s tests -p 'test_runtime_*.py'
+```
+
+Output is created exclusively; different payloads are explicitly listed and --require-equal exits nonzero on any difference. Distinct whole-file hashes are retained even if the compared payload matches. No existing archive is modified. Alpha.15 hosted runs 48708994933 and 48710230029 independently reproduced equal 121/121 uncompressed entry hashes and 5/5 DEX payload hashes. The former failed onboarding, the latter passed the full existing API36 smoke. No cause or runtime equivalence inferred from payload equality. Thirteen new comparison tests; no app code, dependency, APK or version change.
