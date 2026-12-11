@@ -42,6 +42,9 @@ class MainActivity : ComponentActivity() {
     private val inspection by lazy { InspectionConnection(this) }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Recents previews can retain report text even after in-memory state is discarded.
+        // This OS request does not disable user-initiated screenshots or screen sharing.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         enableEdgeToEdge()
         setContent { AccessApp(model.lab, resumed, inspection, foregroundEpoch) }
     }

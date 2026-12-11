@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -15,6 +16,9 @@ import androidx.compose.ui.unit.dp
 
 private const val REPOSITORY = "https://github.com/GoreeCloud/android-access"
 private const val PRIVATE_REPORT = "$REPOSITORY/security/advisories/new"
+
+// Request reduced suggestions; this is not a guarantee against IME learning.
+private val ReportKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
 
 @Composable internal fun SupportScreen(onClose: () -> Unit, readBuild: () -> SelfDiagnostics) {
     val context = LocalContext.current
@@ -87,15 +91,15 @@ private const val PRIVATE_REPORT = "$REPOSITORY/security/advisories/new"
                 }
                 editing -> {
                     Text("Report a bug", style = MaterialTheme.typography.titleLarge)
-                    Text("Draft stays in app memory and is discarded when the app pauses, including when you switch apps. Leaving an edited draft asks for confirmation. Your keyboard and device may handle typed text independently. Do not enter passwords, tokens, personal information or exploit details.")
+                    Text("Draft stays in app memory and is discarded when the app pauses, including when you switch apps. Leaving an edited draft asks for confirmation. Auto-correction is requested off for report fields. On Android 13 and later, the app requests that Recents omit screenshots. Your keyboard and device may handle typed text independently; screenshots and sharing are still possible. Do not enter passwords, tokens, personal information or exploit details.")
                     OutlinedTextField(value = draft.summary, onValueChange = { draft = draft.copy(summary = it.take(120)) },
-                        modifier = Modifier.fillMaxWidth(), label = { Text("Summary") }, singleLine = true)
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Summary") }, singleLine = true, keyboardOptions = ReportKeyboardOptions)
                     OutlinedTextField(value = draft.steps, onValueChange = { draft = draft.copy(steps = it.take(1600)) },
-                        modifier = Modifier.fillMaxWidth(), label = { Text("Steps to reproduce") }, minLines = 2)
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Steps to reproduce") }, minLines = 2, keyboardOptions = ReportKeyboardOptions)
                     OutlinedTextField(value = draft.expected, onValueChange = { draft = draft.copy(expected = it.take(800)) },
-                        modifier = Modifier.fillMaxWidth(), label = { Text("Expected behavior (optional)") }, minLines = 2)
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Expected behavior (optional)") }, minLines = 2, keyboardOptions = ReportKeyboardOptions)
                     OutlinedTextField(value = draft.actual, onValueChange = { draft = draft.copy(actual = it.take(1600)) },
-                        modifier = Modifier.fillMaxWidth(), label = { Text("Actual behavior") }, minLines = 2)
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Actual behavior") }, minLines = 2, keyboardOptions = ReportKeyboardOptions)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Checkbox(checked = draft.includeBuild, onCheckedChange = { draft = draft.copy(includeBuild = it) })
                         Text("Include optional own-app build details")
