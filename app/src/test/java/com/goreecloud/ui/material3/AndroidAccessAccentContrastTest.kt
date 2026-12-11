@@ -12,7 +12,7 @@ import kotlin.math.pow
  * actual component states, alpha compositing, text scaling, focus and AT are
  * separately qualified. Never alter pinned upstream tokens to pass this test.
  */
-class AndroidAccessMossContrastTest {
+class AndroidAccessAccentContrastTest {
     private fun luminance(color: Long): Double {
         assertEquals("Opaque role required", 0xFFL, (color ushr 24) and 0xFFL)
         fun linear(shift: Int): Double {
@@ -35,7 +35,7 @@ class AndroidAccessMossContrastTest {
             contrast(0xFF808080L, 0xFF000000L), 1e-10)
     }
 
-    @Test fun mossNavigationAndContentRolePairs() {
+    @Test fun supportedAccentNavigationAndContentRolePairs() {
         val pairs = listOf(
             Triple("text", "lens-solid", 4.5),
             Triple("text-soft", "lens-solid", 4.5),
@@ -47,11 +47,11 @@ class AndroidAccessMossContrastTest {
             Triple("focus-ring", "surface", 3.0),
             Triple("outline", "surface", 3.0)
         )
-        for (appearance in listOf("light", "dark")) {
-            val colors = GeneratedGoreePalettes.palettes.getValue("moss/$appearance")
+        for (accent in GoreeAccent.entries) for (appearance in listOf("light", "dark")) {
+            val colors = GeneratedGoreePalettes.palettes.getValue("${accent.id}/$appearance")
             for ((fg, bg, threshold) in pairs) {
                 val measured = contrast(colors.getValue(fg), colors.getValue(bg))
-                assertTrue("moss/$appearance: $fg on $bg = $measured < $threshold",
+                assertTrue("${accent.id}/$appearance: $fg on $bg = $measured < $threshold",
                     measured >= threshold)
             }
         }

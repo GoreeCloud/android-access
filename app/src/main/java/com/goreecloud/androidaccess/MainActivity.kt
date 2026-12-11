@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -103,6 +105,12 @@ private enum class Page(val title: String) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("appearance_and_guidance", Context.MODE_PRIVATE) }
     var dark by remember(preferences) { mutableStateOf(preferences.getBoolean("dark_appearance", true)) }
+    var accent by remember(preferences) {
+        mutableStateOf(resolveAppearanceAccent(
+            try { preferences.getString("accent_id", null) }
+            catch (_: ClassCastException) { null }
+        ))
+    }
     var showSetup by rememberSaveable { mutableStateOf(!preferences.getBoolean("setup_complete", false)) }
     var setupStep by rememberSaveable { mutableIntStateOf(0) }
     var readiness by remember(foregroundEpoch) { mutableStateOf<ActivationReadiness?>(null) }
@@ -111,7 +119,7 @@ private enum class Page(val title: String) {
     LaunchedEffect(resumed) { if (!resumed) { diagnostics = null; readiness = null; support = false } }
     fun refresh() { state = lab.snapshot() }
     LaunchedEffect(lab, resumed) { refresh(); while (resumed) { delay(500); refresh() } }
-    GoreeCloudExpressiveTheme(darkTheme = dark, accent = GoreeAccent.Moss,
+    GoreeCloudExpressiveTheme(darkTheme = dark, accent = accent,
         dynamicWallpaperColors = false, reduceMotion = true) {
         if (support) {
             SupportScreen(onClose = { support = false }, readBuild = { inspection.inspect() })
@@ -254,6 +262,38 @@ private enum class Page(val title: String) {
                             }
                             Text(if (dark) "Current appearance: Dark" else "Current appearance: Light",
                                 style = MaterialTheme.typography.bodySmall)
+                            var choosingAccent by remember { mutableStateOf(false) }
+                            Text("Current accent: ${accent.name}", style = MaterialTheme.typography.bodySmall)
+                            OutlinedButton({ choosingAccent = true }, Modifier.fillMaxWidth()) {
+                                Text("Choose accent")
+                            }
+                            if (choosingAccent && resumed) {
+                                AlertDialog(
+                                    onDismissRequest = { choosingAccent = false },
+                                    title = { Text("Shared accent") },
+                                    text = {
+                                        Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+                                            GoreeAccent.entries.forEach { option ->
+                                                Row(
+                                                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                                        .selectable(selected = accent == option, role = Role.RadioButton,
+                                                            onClick = {
+                                                                preferences.edit { putString("accent_id", option.id) }
+                                                                accent = option
+                                                                choosingAccent = false
+                                                            }),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    RadioButton(selected = accent == option, onClick = null)
+                                                    Text(option.name, Modifier.padding(start = 12.dp))
+                                                }
+                                            }
+                                        }
+                                    },
+                                    confirmButton = { TextButton({ choosingAccent = false }) { Text("Cancel") } }
+                                )
+                            }
+                            LaunchedEffect(resumed) { if (!resumed) choosingAccent = false }
                             Text("Appearance and setup completion are stored only on this device.",
                                 style = MaterialTheme.typography.bodySmall)
                             Text("Demo grants and pending reviews are revoked when the app pauses. Lockdown survives screen recreation. Every fresh process requires recovery before starting. No grants or event history are persisted.")
