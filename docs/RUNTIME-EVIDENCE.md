@@ -13,3 +13,11 @@ Repeated selections with the same identity and bytes are consolidated; inconsist
 Alpha.10 exact local application ebd29c7: 65 observed Gradle selections, 64 unique artifact identities; duplicate AndroidX core selection had identical bytes. Six evidence-validator tests passed. No application code change or version bump for this tool.
 
 For the partial CycloneDX conversion and bounded local advisory review, see [Dependency advisories](DEPENDENCY-ADVISORIES.md).
+
+The runtime input baseline is an explicit, reviewed change-control snapshot. Validate both the APK association and exact resolved inputs:
+
+```sh
+python3 tests/runtime_admission.py app/build/reports/runtime-evidence.json app/build/outputs/apk/debug/app-debug.apk security/runtime-input-baseline.json
+```
+
+A mismatch is a review blocker, not a reason to auto-refresh the baseline. This is post-resolution runtime-input verification, not a pre-execution build-plugin security guarantee.

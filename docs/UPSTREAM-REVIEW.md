@@ -17,3 +17,7 @@ These observations do not qualify any dependency or authorize copying code. Sour
 - Exact App Manager COPYING at dc4154f4c04399602895f31f9390bb66b25ea8a0 specifies GPL-3.0-or-later and additional possible licenses. Keep as an independent UX/research reference; no copying into the Apache-licensed candidate.
 - Android Toolkit README and tree at 70655c1c210984bc72a4a93436eaf8a6e3c59d8b describe sdk-core, android-kit, APK inspection tooling and explicit composite integration. No published Maven artifact or privileged broker is documented. The current in-memory lab needs neither networking nor atomic file writes; avoid redundant dependency integration. Review qualified SDK APIs before future reuse.
 - Shizuku API tree at 5ab1d6f844ca6d24fff691bdaa3bc44c308ce1ca identifies its public Java client source and documented interfaces. Full source-level/security/compatibility review remains open. No upstream code executed or imported.
+
+## Alpha.11 transport source checkpoint
+
+See [Transport qualification](TRANSPORT-REVIEW.md) for the pinned 28-blob targeted LibADB review, integration blockers and runtime-input change-control decision. No dependency admitted.

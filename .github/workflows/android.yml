@@ -35,6 +35,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_runtime_*.py'
           gradle --offline --no-daemon -I tools/runtime-evidence.init.gradle :app:runtimeEvidence
           python3 tests/runtime_evidence.py app/build/reports/runtime-evidence.json app/build/outputs/apk/debug/app-debug.apk
+          python3 tests/runtime_admission.py app/build/reports/runtime-evidence.json app/build/outputs/apk/debug/app-debug.apk security/runtime-input-baseline.json
       - name: Stage verified APK
         run: |
           set -eu -o pipefail
@@ -97,6 +98,7 @@ jobs:
           test "$(cut -c67- SHA256SUMS)" = app-debug.apk
           sha256sum --check --strict SHA256SUMS
           python3 "$GITHUB_WORKSPACE/tests/runtime_evidence.py" runtime-evidence.json app-debug.apk
+          python3 "$GITHUB_WORKSPACE/tests/runtime_admission.py" runtime-evidence.json app-debug.apk "$GITHUB_WORKSPACE/security/runtime-input-baseline.json"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app-debug.apk
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print app-debug.apk | python3 "$GITHUB_WORKSPACE/tests/apk_contract.py"
       - name: Run Android-only synthetic acceptance
