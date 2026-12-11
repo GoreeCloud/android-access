@@ -12,6 +12,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -94,13 +96,13 @@ private enum class Page(val title: String) {
 
 @Composable private fun AccessApp(lab: PolicyLab, resumed: Boolean, inspection: InspectionConnection, foregroundEpoch: Long) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
-    var dark by rememberSaveable { mutableStateOf(true) }
     var state by remember { mutableStateOf(lab.snapshot()) }
     var duration by remember(state.review?.id) { mutableStateOf(Duration.ONCE) }
     var search by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("appearance_and_guidance", Context.MODE_PRIVATE) }
+    var dark by remember(preferences) { mutableStateOf(preferences.getBoolean("dark_appearance", true)) }
     var showSetup by rememberSaveable { mutableStateOf(!preferences.getBoolean("setup_complete", false)) }
     var setupStep by rememberSaveable { mutableIntStateOf(0) }
     var readiness by remember(foregroundEpoch) { mutableStateOf<ActivationReadiness?>(null) }
@@ -242,10 +244,20 @@ private enum class Page(val title: String) {
                         Text("Preferences", style = MaterialTheme.typography.titleLarge)
                         Button({ lab.stop(); refresh(); support = true }, Modifier.fillMaxWidth()) { Text("Support") }
                         Panel {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier.fillMaxWidth().toggleable(value = dark, role = Role.Switch, onValueChange = { chosen ->
+                                    preferences.edit { putBoolean("dark_appearance", chosen) }
+                                    dark = chosen
+                                }).padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text("Dark appearance", Modifier.weight(1f))
-                                Switch(checked = dark, onCheckedChange = { dark = it })
+                                Switch(checked = dark, onCheckedChange = null)
                             }
+                            Text(if (dark) "Current appearance: Dark" else "Current appearance: Light",
+                                style = MaterialTheme.typography.bodySmall)
+                            Text("Appearance and setup completion are stored only on this device.",
+                                style = MaterialTheme.typography.bodySmall)
                             Text("Demo grants and pending reviews are revoked when the app pauses. Lockdown survives screen recreation. Every fresh process requires recovery before starting. No grants or event history are persisted.")
                             Text("No accounts, telemetry, cloud sync or privileged access.")
                             OutlinedButton({ lab.stop(); refresh(); setupStep = 0; showSetup = true }, Modifier.fillMaxWidth()) { Text("Revisit setup guide") }
