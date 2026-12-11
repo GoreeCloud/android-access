@@ -218,7 +218,36 @@ private enum class Page(val title: String) {
                     }
                     Page.ACTIVITY -> {
                         Text("Access Timeline", style = MaterialTheme.typography.titleLarge)
-                        Text("Up to 50 in-memory fictional events. No device or app data is collected.")
+                        Text("Up to $DEMO_EVENT_LIMIT in-memory fictional events. No device or app data is collected.")
+                        Text("History capacity: ${state.events.size} of $DEMO_EVENT_LIMIT",
+                            style = MaterialTheme.typography.labelMedium)
+                        LinearProgressIndicator(
+                            progress = { state.events.size.toFloat() / DEMO_EVENT_LIMIT },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        var confirmingHistoryClear by remember(foregroundEpoch) { mutableStateOf(false) }
+                        var historyStatus by remember(foregroundEpoch) { mutableStateOf<String?>(null) }
+                        val canClearHistory = resumed && state.foreground && state.mode == LabMode.STOPPED &&
+                            state.grants.isEmpty() && state.review == null && state.events.isNotEmpty()
+                        OutlinedButton({ confirmingHistoryClear = true }, Modifier.fillMaxWidth(),
+                            enabled = canClearHistory) { Text("Clear demo history") }
+                        Text("History can be cleared only while the simulation is stopped and recovery is complete. A local clearing record remains.",
+                            style = MaterialTheme.typography.bodySmall)
+                        historyStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        if (confirmingHistoryClear && canClearHistory) {
+                            AlertDialog(
+                                onDismissRequest = { confirmingHistoryClear = false },
+                                title = { Text("Clear fictional history?") },
+                                text = { Text("Remove previous in-memory demo events? This does not change permissions, grants or recovery. A clearing record remains.") },
+                                confirmButton = { TextButton({
+                                    historyStatus = if (lab.clearStoppedDemoHistory()) "Demo history cleared." else "History unchanged; clearing is unavailable."
+                                    confirmingHistoryClear = false
+                                    refresh()
+                                }) { Text("Clear history") } },
+                                dismissButton = { TextButton({ confirmingHistoryClear = false }) { Text("Keep history") } }
+                            )
+                        }
+                        LaunchedEffect(canClearHistory) { if (!canClearHistory) confirmingHistoryClear = false }
                         var timelineFilter by remember(foregroundEpoch) { mutableStateOf(TimelineFilter.ALL) }
                         var timelineQuery by remember(foregroundEpoch) { mutableStateOf("") }
                         var choosingFilter by remember(foregroundEpoch) { mutableStateOf(false) }

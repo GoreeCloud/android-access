@@ -1,0 +1,10 @@
+# Alpha.20 — bounded fictional timeline history controls
+
+| Document control | Value |
+|---|---|
+| Internal document revision | rev.1 |
+| External document version | 0.1.0-alpha.20 |
+| Last edited | 2026-12-11T10:20:18+00:00 |
+| Status | Isolated local development; hosted acceptance outstanding |
+
+Expose the existing fixed 50-event capacity and a confirmation-protected clear operation only for a foreground, stopped, recovered fictional lab with no grants or pending review. The operation is guarded again inside the synchronized model and cannot clear active, locked, background or clock-invalid history. A lifecycle marker records the number of removed events and sequence numbering continues monotonically. Authorization, recovery, grant state, result state, retention limit, shared UI, and no-persistence boundaries remain unchanged. Four JVM tests exercise the clear operation and its refusal paths. The existing synthetic smoke is extended at a separate stopped checkpoint. No real security audit deletion, storage cleanup, device monitoring, network or new privileges. No production deployment.

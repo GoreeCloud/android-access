@@ -134,5 +134,51 @@ class PolicyLabTest {
     @Test fun backwardsClockLocks() { lab.start(); grant(a, cap, Duration.FIVE); time--; assertFalse(lab.request(a, cap)); assertEquals(LabMode.LOCKED, lab.snapshot().mode); assertTrue(lab.snapshot().grants.isEmpty()) }
     @Test fun overflowClockLocks() { time=Long.MAX_VALUE; assertFalse(lab.start()); assertEquals(LabMode.LOCKED, lab.snapshot().mode) }
     @Test fun boundedEvents() { repeat(100) { lab.request(a, cap) }; assertEquals(50, lab.snapshot().events.size); assertEquals(101L, lab.snapshot().events.first().sequence) }
+    @Test fun stoppedHistoryClearLeavesMarkerAndMonotonicSequence() {
+        lab.start(); lab.request(a, cap); lab.stop()
+        val before = lab.snapshot()
+        assertTrue(lab.clearStoppedDemoHistory())
+        val after = lab.snapshot()
+        assertEquals(1, after.events.size)
+        assertEquals(before.events.first().sequence + 1, after.events.single().sequence)
+        assertEquals(EventKind.LIFECYCLE, after.events.single().kind)
+        assertEquals("Demo history cleared (${before.events.size} prior events)", after.events.single().message)
+        assertEquals(before.copy(events = after.events), after)
+    }
+
+    @Test fun activeHistoryCannotBeClearedEvenWithNoGrant() {
+        lab.start()
+        val before = lab.snapshot()
+        assertFalse(lab.clearStoppedDemoHistory())
+        assertEquals(before, lab.snapshot())
+        grant(a, cap, Duration.FIVE)
+        lab.beginReview(b, cap)
+        val active = lab.snapshot()
+        assertFalse(lab.clearStoppedDemoHistory())
+        assertEquals(active, lab.snapshot())
+    }
+
+    @Test fun lockedAndBackgroundHistoryCannotBeCleared() {
+        lab.lockdown()
+        val locked = lab.snapshot()
+        assertFalse(lab.clearStoppedDemoHistory())
+        assertEquals(locked, lab.snapshot())
+        assertTrue(lab.reset())
+        lab.leaveForeground()
+        val background = lab.snapshot()
+        assertFalse(lab.clearStoppedDemoHistory())
+        assertEquals(background, lab.snapshot())
+    }
+
+    @Test fun clearingCannotBypassClockFailureOrColdStart() {
+        val cold = PolicyLab { time }; cold.enterForeground()
+        assertFalse(cold.clearStoppedDemoHistory())
+        assertEquals(LockReason.COLD_START, cold.snapshot().lockReason)
+        time--
+        assertFalse(lab.clearStoppedDemoHistory())
+        assertEquals(LockReason.CLOCK, lab.snapshot().lockReason)
+        assertTrue(lab.snapshot().events.any { it.kind == EventKind.SECURITY })
+    }
+
     @Test fun concurrentOneShot() { lab.start(); grant(a, cap, Duration.ONCE); val pool=java.util.concurrent.Executors.newFixedThreadPool(4); try { val results=(1..32).map { pool.submit<Boolean> { lab.request(a, cap) } }; assertEquals(1, results.count { it.get() }) } finally { pool.shutdownNow() } }
 }

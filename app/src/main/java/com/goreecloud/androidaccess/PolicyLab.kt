@@ -16,6 +16,7 @@ enum class LockReason { COLD_START, USER, CLOCK, REVIEW_LIMIT }
 data class Grant(val client: DemoClient, val capability: Capability, val expiresAt: Long, val once: Boolean)
 enum class EventKind { LIFECYCLE, CONSENT, ALLOWED, DENIED, SECURITY }
 data class Event(val sequence: Long, val kind: EventKind, val message: String)
+internal const val DEMO_EVENT_LIMIT = 50
 data class Review(val id: Long, val client: DemoClient, val capability: Capability, val expiresAt: Long)
 data class Snapshot(val mode: LabMode, val grants: List<Grant>, val events: List<Event>, val review: Review?, val now: Long, val foreground: Boolean, val lockReason: LockReason?, val lastResult: DemoResult?)
 
@@ -32,7 +33,7 @@ class PolicyLab(private val clock: () -> Long) {
     private var lastResult: DemoResult? = null
     private fun log(kind: EventKind, message: String) {
         events.addFirst(Event(++sequence, kind, message))
-        if (events.size > 50) events.removeLast()
+        if (events.size > DEMO_EVENT_LIMIT) events.removeLast()
     }
     private fun now(): Long {
         val value = clock()
@@ -158,6 +159,16 @@ class PolicyLab(private val clock: () -> Long) {
         lastResult = null
         log(EventKind.SECURITY, "All demo grants and pending reviews revoked")
         return count
+    }
+    /** Only clear fictional history in a foreground, stopped lab. Never erase an
+     * active/locked session's evidence or modify authorization and recovery state. */
+    @Synchronized internal fun clearStoppedDemoHistory(): Boolean {
+        if (!foreground || mode != LabMode.STOPPED || grants.isNotEmpty() || review != null ||
+            events.isEmpty() || now() < 0 || mode != LabMode.STOPPED) return false
+        val removed = events.size
+        events.clear()
+        log(EventKind.LIFECYCLE, "Demo history cleared ($removed prior events)")
+        return true
     }
     @Synchronized fun clearResult() { lastResult = null }
     @Synchronized fun read(client: DemoClient, capability: Capability): DemoResult {
