@@ -95,11 +95,14 @@ private enum class Page(val title: String) {
     var showSetup by rememberSaveable { mutableStateOf(!preferences.getBoolean("setup_complete", false)) }
     var setupStep by rememberSaveable { mutableIntStateOf(0) }
     var diagnostics by remember { mutableStateOf<SelfDiagnostics?>(null) }
-    LaunchedEffect(resumed) { if (!resumed) diagnostics = null }
+    var support by remember { mutableStateOf(false) }
+    LaunchedEffect(resumed) { if (!resumed) { diagnostics = null; support = false } }
     fun refresh() { state = lab.snapshot() }
     LaunchedEffect(lab, resumed) { refresh(); while (resumed) { delay(500); refresh() } }
     MaterialTheme(colorScheme = if (dark) Dark else Light) {
-        if (showSetup) {
+        if (support) {
+            SupportScreen(onClose = { support = false })
+        } else if (showSetup) {
             SetupScreen(setupStep, onBack = { setupStep = 0 }, onNext = {
                 if (setupStep == 0) setupStep = 1 else {
                     preferences.edit { putBoolean("setup_complete", true) }
@@ -136,7 +139,7 @@ private enum class Page(val title: String) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Text("Android Access", style = MaterialTheme.typography.headlineSmall)
-                Text("LOCAL POLICY LAB · ALPHA.7", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                Text("LOCAL POLICY LAB · ALPHA.8", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                 Text("Simulation only. No ADB, root or system changes.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 when (page) {
@@ -222,6 +225,7 @@ private enum class Page(val title: String) {
                     }
                     Page.SETTINGS -> {
                         Text("Preferences", style = MaterialTheme.typography.titleLarge)
+                        Button({ lab.stop(); refresh(); support = true }, Modifier.fillMaxWidth()) { Text("Support") }
                         Panel {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Dark appearance", Modifier.weight(1f))
