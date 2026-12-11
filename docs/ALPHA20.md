@@ -12,3 +12,7 @@ Expose the existing fixed 50-event capacity and a confirmation-protected clear o
 ## Strengthened acceptance contract
 
 The stopped-history scenario creates exactly three events through recovery, start and stop. It checks that clearing is disabled while active, cancellation retains the three-event capacity, and confirmation leaves one lifecycle marker identifying three removed events. Earlier searchable-timeline controls allow scrolling after the additional capacity UI. This is test/documentation-only qualification; application source and local APK unchanged. Runtime acceptance pending.
+
+## Hosted failure and targeted correction
+
+Workflow 48764687466 primary job passed; runtime job 149915474452 failed on the exact assertion for the filtered result count. The captured target-app hierarchy contained Filter: Allowed, the capacity controls and the search field, but not the result count. The acceptance script previously did not scroll for that assertion after the additional controls moved it lower. Enable existing bounded scroll handling for this assertion only, retaining the expected result count and all original behavioral checks. This is a test-only correction based on the observed hierarchy, not a confirmed application defect or runtime pass. A new hosted run is required.

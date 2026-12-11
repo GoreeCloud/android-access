@@ -111,7 +111,7 @@ def main():
         tap("Dismiss result")
         tap("Activity"); wait("Access Timeline")
         wait("Filter: All events", scroll=True); tap("Filter: All events"); wait("Event category")
-        tap("Allowed (1)"); wait("Showing 1 of"); wait("Allowed fictional read", scroll=True)
+        tap("Allowed (1)"); wait("Showing 1 of", scroll=True); wait("Allowed fictional read", scroll=True)
         tap("Home"); tap("Activity"); wait("Access Timeline")
         tap("Search demo events", scroll=True); adb("shell","input","text","NoMatchQA")
         adb("shell","input","keyevent","KEYCODE_BACK")
