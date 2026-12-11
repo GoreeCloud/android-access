@@ -35,5 +35,46 @@ class SharedUiProvenanceTest(unittest.TestCase):
                 self.assertEqual(git_blob, rows[name]["git_blob"])
 
 
+class PackagedNoticeTest(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.apk = Path(self.tmp.name) / "fixture.apk"
+
+    def write(self, entries):
+        import zipfile
+        with zipfile.ZipFile(self.apk, "w") as archive:
+            for name, data in entries:
+                archive.writestr(name, data)
+
+    def test_exact_notice(self):
+        from runtime_gc_ui_notice import NOTICE, verify
+        self.write([(NOTICE, (ROOT / EXPECTED["LICENSE"][0]).read_bytes())])
+        verify(self.apk)
+
+    def test_missing_notice(self):
+        from runtime_gc_ui_notice import verify
+        self.write([("other", b"fixture")])
+        with self.assertRaises(ValueError):
+            verify(self.apk)
+
+    def test_changed_notice(self):
+        from runtime_gc_ui_notice import NOTICE, verify, BYTES
+        self.write([(NOTICE, b"x" * BYTES)])
+        with self.assertRaisesRegex(ValueError, "digest"):
+            verify(self.apk)
+
+    def test_duplicate_notice(self):
+        import warnings
+        from runtime_gc_ui_notice import NOTICE, verify
+        data = (ROOT / EXPECTED["LICENSE"][0]).read_bytes()
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            self.write([(NOTICE, data), (NOTICE, data)])
+        with self.assertRaises(ValueError):
+            verify(self.apk)
+
+
 if __name__ == "__main__":
     unittest.main()

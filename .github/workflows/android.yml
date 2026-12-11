@@ -34,6 +34,7 @@ jobs:
           set -eu -o pipefail
           python3 -m unittest discover -s tests -p 'test_runtime_*.py'
           python3 tests/runtime_privacy_contract.py app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes
+          python3 tests/runtime_gc_ui_notice.py app/build/outputs/apk/debug/app-debug.apk
           gradle --offline --no-daemon -I tools/runtime-evidence.init.gradle :app:runtimeEvidence
           python3 tests/runtime_evidence.py app/build/reports/runtime-evidence.json app/build/outputs/apk/debug/app-debug.apk
           python3 tests/runtime_admission.py app/build/reports/runtime-evidence.json app/build/outputs/apk/debug/app-debug.apk security/runtime-input-baseline.json
@@ -100,6 +101,7 @@ jobs:
           sha256sum --check --strict SHA256SUMS
           python3 "$GITHUB_WORKSPACE/tests/runtime_evidence.py" runtime-evidence.json app-debug.apk
           python3 "$GITHUB_WORKSPACE/tests/runtime_admission.py" runtime-evidence.json app-debug.apk "$GITHUB_WORKSPACE/security/runtime-input-baseline.json"
+          python3 "$GITHUB_WORKSPACE/tests/runtime_gc_ui_notice.py" app-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app-debug.apk
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print app-debug.apk | python3 "$GITHUB_WORKSPACE/tests/apk_contract.py"
       - name: Run Android-only synthetic acceptance
