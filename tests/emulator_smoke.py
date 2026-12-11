@@ -73,13 +73,21 @@ def main():
         adb("shell","wm","dismiss-keyguard")
         print(adb("install","-r",str(args.apk)).decode(),flush=True)
         launch()
-        wait("Continue setup"); tap("Continue setup"); wait("Explore safely"); tap("Finish setup")
+        # Allow initial system overlays to settle without tapping or dismissing them.
+        wait("Continue setup", tries=20); tap("Continue setup"); wait("Explore safely"); tap("Finish setup")
         wait("Simulation only")
         (args.evidence / "home.png").write_bytes(adb("exec-out","screencap","-p"))
         wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
         tap("Tools"); wait("Access Doctor")
-        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.10 (10)")
+        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.11 (11)")
         wait("Runtime API: 36"); wait("Declared permissions: 1"); tap("Close inspection"); wait("Local inspection service: connected", scroll=True); print("PASS own-app diagnostics",flush=True)
+        tap("Home"); tap("Tools"); wait("Access Doctor")
+        tap("Activation readiness", scroll=True)
+        wait("Read-only assessment."); wait("Android API: 36")
+        wait("Debugging enabled and pairing status: not verified", scroll=True)
+        wait("Blocked:", scroll=True)
+        tap("Close readiness", scroll=True)
+        print("PASS read-only activation readiness remains blocked",flush=True)
         # Nonexported inspection service must reject an ordinary shell caller.
         result = subprocess.run([args.adb, "-s", args.serial, "shell", "am", "startservice",
                                  "-n", PKG + "/.InspectionService"],
@@ -110,7 +118,7 @@ def main():
         wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
         print("PASS process restart recovery gate",flush=True)
         tap("Tools"); wait("Access Doctor")
-        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.10 (10)")
+        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.11 (11)")
         tap("Close inspection"); wait("Local inspection service: connected", scroll=True)
         print("PASS inspection reconnect after process restart",flush=True)
         tap("Settings"); wait("Preferences"); tap("Support"); wait("Help and troubleshooting")
@@ -140,6 +148,11 @@ def main():
             out=adb("shell","dumpsys","activity","activities").decode(errors="replace")
             relevant=[line.strip() for line in out.splitlines() if ("ResumedActivity" in line or "topResumedActivity" in line)]
             print("Foreground evidence:",relevant,flush=True)
+            # Only a synthetic emulator is permitted above. Keep diagnostics local.
+            (args.evidence / "failure-foreground.txt").write_text("\n".join(relevant))
+            current = nodes()
+            if current and all(n.get("package") == PKG for n in current):
+                (args.evidence / "failure.png").write_bytes(adb("exec-out","screencap","-p"))
             pid=adb("shell","pidof",PKG).decode().strip()
             if pid.isdigit():
                 print(adb("logcat","-d","--pid="+pid,"-s","AndroidRuntime:E").decode(errors="replace")[-3000:],flush=True)

@@ -103,9 +103,10 @@ private enum class Page(val title: String) {
     val preferences = remember(context) { context.getSharedPreferences("appearance_and_guidance", Context.MODE_PRIVATE) }
     var showSetup by rememberSaveable { mutableStateOf(!preferences.getBoolean("setup_complete", false)) }
     var setupStep by rememberSaveable { mutableIntStateOf(0) }
+    var readiness by remember(foregroundEpoch) { mutableStateOf<ActivationReadiness?>(null) }
     var diagnostics by remember(foregroundEpoch) { mutableStateOf<SelfDiagnostics?>(null) }
     var support by remember(foregroundEpoch) { mutableStateOf(false) }
-    LaunchedEffect(resumed) { if (!resumed) { diagnostics = null; support = false } }
+    LaunchedEffect(resumed) { if (!resumed) { diagnostics = null; readiness = null; support = false } }
     fun refresh() { state = lab.snapshot() }
     LaunchedEffect(lab, resumed) { refresh(); while (resumed) { delay(500); refresh() } }
     MaterialTheme(colorScheme = if (dark) Dark else Light) {
@@ -148,7 +149,7 @@ private enum class Page(val title: String) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Text("Android Access", style = MaterialTheme.typography.headlineSmall)
-                Text("LOCAL POLICY LAB · ALPHA.10", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                Text("LOCAL POLICY LAB · ALPHA.11", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                 Text("Simulation only. No ADB, root or system changes.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 when (page) {
@@ -219,6 +220,9 @@ private enum class Page(val title: String) {
                         Text("Access Doctor", style = MaterialTheme.typography.titleLarge)
                         Button({ diagnostics = inspection.inspect(); refresh() }, Modifier.fillMaxWidth(), enabled = resumed) { Text("Refresh diagnostics") }
                         Text("Inspect this app's installed build and permission count.", style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton({
+                            readiness = ActivationEnvironment.inspect(context)
+                        }, Modifier.fillMaxWidth(), enabled = resumed) { Text("Activation readiness") }
                         Panel {
                             Text("Environment")
                             Text("Android API ${Build.VERSION.SDK_INT}")
@@ -254,6 +258,32 @@ private enum class Page(val title: String) {
             }
         }
         }
+        }
+        if (resumed && page == Page.TOOLS && readiness != null) {
+            readiness?.let { info ->
+                AlertDialog(onDismissRequest = { readiness = null },
+                    title = { Text("Activation readiness") },
+                    text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Read-only assessment. No activation is available in this build.")
+                        Text("Android API: ${info.api}")
+                        Text("Debugging restriction: " + when (info.debuggingRestricted) {
+                            Observation.YES -> "reported by Android"
+                            Observation.NO -> "not reported for this user"
+                            Observation.UNKNOWN -> "unknown"
+                        })
+                        Text("Managed profile: " + info.managedProfile.name.lowercase())
+                        Text("Debugging enabled and pairing status: not verified")
+                        Text(when (info.block) {
+                            ActivationBlock.UNSUPPORTED_ANDROID -> "Blocked: unsupported Android version"
+                            ActivationBlock.POLICY_RESTRICTED -> "Blocked: device or user policy restricts debugging"
+                            ActivationBlock.MANAGED_PROFILE -> "Blocked: managed profile is not qualified"
+                            ActivationBlock.POLICY_UNKNOWN -> "Blocked: policy could not be determined"
+                            ActivationBlock.BACKEND_NOT_IMPLEMENTED -> "Blocked: activation backend not implemented"
+                        }, color = MaterialTheme.colorScheme.error)
+                        Text("Wireless and USB activation require separate implementation and explicit user authorization. Existing root is not probed.")
+                    } },
+                    confirmButton = { TextButton({ readiness = null }) { Text("Close readiness") } })
+            }
         }
         if (resumed && page == Page.TOOLS && diagnostics != null) {
             AlertDialog(onDismissRequest = { diagnostics = null },
@@ -298,7 +328,7 @@ private enum class Page(val title: String) {
                 )
             }
         }
-        state.review?.let { review ->
+        state.review?.takeIf { resumed && state.foreground }?.let { review ->
             AlertDialog(onDismissRequest = { lab.cancelReview(review.id); refresh() }, title = { Text("Review demo request") },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(review.client.label)

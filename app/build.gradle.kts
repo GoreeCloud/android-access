@@ -9,8 +9,8 @@ android {
         applicationId = "com.goreecloud.androidaccess"
         minSdk = 30
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.1.0-alpha.10"
+        versionCode = 11
+        versionName = "0.1.0-alpha.11"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures { compose = true }
