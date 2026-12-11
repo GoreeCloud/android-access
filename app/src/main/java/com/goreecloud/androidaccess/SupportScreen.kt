@@ -2,7 +2,7 @@ package com.goreecloud.androidaccess
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 private const val REPOSITORY = "https://github.com/GoreeCloud/android-access"
 private const val PRIVATE_REPORT = "$REPOSITORY/security/advisories/new"
 
-@Composable internal fun SupportScreen(onClose: () -> Unit) {
+@Composable internal fun SupportScreen(onClose: () -> Unit, readBuild: () -> SelfDiagnostics) {
     val context = LocalContext.current
     var draft by remember { mutableStateOf(SupportDraft()) }
     var preview by remember { mutableStateOf<String?>(null) }
@@ -28,7 +28,7 @@ private const val PRIVATE_REPORT = "$REPOSITORY/security/advisories/new"
         else onClose()
     }
     fun open(url: String) {
-        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        try { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
         catch (_: ActivityNotFoundException) { status = "No browser is available. Nothing was sent." }
         catch (_: SecurityException) { status = "Unable to open the link. Nothing was sent." }
     }
@@ -77,7 +77,7 @@ private const val PRIVATE_REPORT = "$REPOSITORY/security/advisories/new"
                         Text("Include optional own-app build details")
                     }
                     Button({
-                        val build = if (draft.includeBuild) SelfDiagnostics.read(context) as? SelfDiagnostics.Available else null
+                        val build = if (draft.includeBuild) readBuild() as? SelfDiagnostics.Available else null
                         preview = draft.render(build)
                         if (draft.includeBuild && build == null) status = "Build details unavailable; report contains your text only."
                     }, enabled = draft.valid, modifier = Modifier.fillMaxWidth()) { Text("Preview report") }

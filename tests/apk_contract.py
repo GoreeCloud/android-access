@@ -17,7 +17,10 @@ app = root.find("application")
 assert app is not None
 assert app.get(a+"allowBackup") == "false" and app.get(a+"usesCleartextTraffic") == "false"
 assert app.get(a+"fullBackupContent") and app.get(a+"dataExtractionRules")
-assert not any(app.findall(tag) for tag in ("service","receiver","activity-alias"))
+assert not any(app.findall(tag) for tag in ("receiver","activity-alias"))
+services=app.findall("service")
+assert len(services)==1 and services[0].attrib=={a+"name":pkg+".InspectionService",a+"exported":"false"}, [x.attrib for x in services]
+assert len(services[0])==0
 activities=app.findall("activity")
 assert len(activities)==1 and activities[0].get(a+"name")==pkg+".MainActivity"
 assert activities[0].get(a+"exported")=="true"
@@ -29,4 +32,4 @@ providers=app.findall("provider")
 assert len(providers)==1 and providers[0].get(a+"name")=="androidx.startup.InitializationProvider"
 assert providers[0].get(a+"exported")=="false"
 assert providers[0].get(a+"authorities")==pkg+".androidx-startup"
-print("Packaged APK contract passed: launcher only, internal startup provider, signature-scoped permission")
+print("Packaged APK contract passed: launcher only exported, one internal inspection service, internal startup provider, signature-scoped permission")

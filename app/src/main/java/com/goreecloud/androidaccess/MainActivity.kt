@@ -36,18 +36,21 @@ class LabViewModel : ViewModel() {
 class MainActivity : ComponentActivity() {
     private val model by lazy { ViewModelProvider(this)[LabViewModel::class.java] }
     private var resumed by mutableStateOf(false)
+    private val inspection by lazy { InspectionConnection(this) }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { AccessApp(model.lab, resumed) }
+        setContent { AccessApp(model.lab, resumed, inspection) }
     }
     override fun onResume() {
         super.onResume()
         model.lab.enterForeground()
+        inspection.connect()
         resumed = true
     }
     override fun onPause() {
         model.lab.leaveForeground()
+        inspection.disconnect()
         resumed = false
         super.onPause()
     }
@@ -83,7 +86,7 @@ private enum class Page(val title: String) {
     }
 }
 
-@Composable private fun AccessApp(lab: PolicyLab, resumed: Boolean) {
+@Composable private fun AccessApp(lab: PolicyLab, resumed: Boolean, inspection: InspectionConnection) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var dark by rememberSaveable { mutableStateOf(true) }
     var state by remember { mutableStateOf(lab.snapshot()) }
@@ -101,7 +104,7 @@ private enum class Page(val title: String) {
     LaunchedEffect(lab, resumed) { refresh(); while (resumed) { delay(500); refresh() } }
     MaterialTheme(colorScheme = if (dark) Dark else Light) {
         if (support) {
-            SupportScreen(onClose = { support = false })
+            SupportScreen(onClose = { support = false }, readBuild = { inspection.inspect() })
         } else if (showSetup) {
             SetupScreen(setupStep, onBack = { setupStep = 0 }, onNext = {
                 if (setupStep == 0) setupStep = 1 else {
@@ -139,7 +142,7 @@ private enum class Page(val title: String) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Text("Android Access", style = MaterialTheme.typography.headlineSmall)
-                Text("LOCAL POLICY LAB · ALPHA.8", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                Text("LOCAL POLICY LAB · ALPHA.9", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                 Text("Simulation only. No ADB, root or system changes.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 when (page) {
@@ -208,12 +211,14 @@ private enum class Page(val title: String) {
                     }
                     Page.TOOLS -> {
                         Text("Access Doctor", style = MaterialTheme.typography.titleLarge)
-                        Button({ diagnostics = SelfDiagnostics.read(context); refresh() }, Modifier.fillMaxWidth(), enabled = resumed) { Text("Refresh diagnostics") }
+                        Button({ diagnostics = inspection.inspect(); refresh() }, Modifier.fillMaxWidth(), enabled = resumed) { Text("Refresh diagnostics") }
                         Text("Inspect this app's installed build and permission count.", style = MaterialTheme.typography.bodySmall)
                         Panel {
                             Text("Environment")
                             Text("Android API ${Build.VERSION.SDK_INT}")
                             Text("Backend: in-memory simulation")
+                            Text("Local inspection service: " + inspection.state.name.lowercase())
+                            if (inspection.state == InspectionConnection.State.UNAVAILABLE) TextButton({ inspection.connect() }) { Text("Retry local connection") }
                             Text("Network: not requested")
                             Text("System privilege: not requested")
                             Text("Real activation: not implemented")
