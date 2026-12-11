@@ -28,7 +28,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import com.goreecloud.ui.material3.GoreeDestination
+import com.goreecloud.ui.material3.GoreeFloatingNavigationBar
 import com.goreecloud.ui.material3.GoreeCloudExpressiveTheme
 import com.goreecloud.ui.material3.GoreeAccent
 import androidx.compose.ui.unit.dp
@@ -133,16 +134,13 @@ private enum class Page(val title: String) {
         }
         Scaffold(modifier = Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.background, bottomBar = {
             if (!expanded) {
-            Surface(shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).navigationBarsPadding()) {
-                NavigationBar(containerColor = Color.Transparent, windowInsets = WindowInsets(0,0,0,0)) {
-                    Page.entries.forEach { p ->
-                        NavigationBarItem(selected = page == p, onClick = { page = p },
-                            icon = { PageIcon(p) },
-                            label = { Text(p.title) })
-                    }
-                }
-            }
+            GoreeFloatingNavigationBar(
+                destinations = Page.entries.map { p ->
+                    GoreeDestination(id = p.name, label = p.title, icon = { PageIcon(p) })
+                },
+                selectedId = page.name,
+                onDestinationSelected = { id -> page = Page.valueOf(id) }
+            )
             }
         }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {

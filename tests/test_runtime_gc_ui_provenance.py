@@ -7,6 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_REVISION = "3e7b713f0dd8d0308dfaaae91b724f976db319d3"
 EXPECTED = {
+    "GoreeFloatingNavigationBar.kt": ("app/src/main/java/com/goreecloud/ui/material3/GoreeFloatingNavigationBar.kt", "65f0bea5bf0be300f82534577a2893858ec3aac3c54ffd8e57cc55ce77b082b5"),
     "LICENSE": ("app/src/main/assets/licenses/gc-ui-MIT.txt", "cf6d03d1d5b1a0bf28ce369c3df4a9386ca5fe1449014a2f540a8d21181a10f6"),
     "GeneratedGoreePalettes.kt": ("app/src/main/java/com/goreecloud/ui/material3/GeneratedGoreePalettes.kt", "597796d5d63c2ec423bafe68a1dc7a2e9c6fdc2e139b327be8f57ee136be4a86"),
     "GoreeCloudExpressiveTheme.kt": ("app/src/main/java/com/goreecloud/ui/material3/GoreeCloudExpressiveTheme.kt", "37296da1d7e5a5ae44ced25bf26c1fec006fe1d39db30729f8b0e39063053d9a"),

@@ -25,12 +25,19 @@
       "git_blob": "166ed240b1eac07d18c02f1398a23b2e96c37185",
       "sha256": "e2644ea0f870aecac7a68b32d141ead89ea43297dd1f76003d3dab8affe0dc6f",
       "bytes": 2895
+    },
+    {
+      "source": "android/material3-expressive/gc-ui-compose/src/main/java/com/goreecloud/ui/material3/GoreeFloatingNavigationBar.kt",
+      "git_blob": "c88450682bb233341bab7934a8d6ceae17ab4e23",
+      "sha256": "65f0bea5bf0be300f82534577a2893858ec3aac3c54ffd8e57cc55ce77b082b5",
+      "bytes": 2367
     }
   ],
   "consumer_mapping": {
     "LICENSE": "app/src/main/assets/licenses/gc-ui-MIT.txt",
     "GeneratedGoreePalettes.kt": "app/src/main/java/com/goreecloud/ui/material3/GeneratedGoreePalettes.kt",
     "GoreeCloudExpressiveTheme.kt": "app/src/main/java/com/goreecloud/ui/material3/GoreeCloudExpressiveTheme.kt",
-    "GeneratedGoreePalettesTest.kt": "app/src/test/java/com/goreecloud/ui/material3/GeneratedGoreePalettesTest.kt"
+    "GeneratedGoreePalettesTest.kt": "app/src/test/java/com/goreecloud/ui/material3/GeneratedGoreePalettesTest.kt",
+    "GoreeFloatingNavigationBar.kt": "app/src/main/java/com/goreecloud/ui/material3/GoreeFloatingNavigationBar.kt"
   }
 }
