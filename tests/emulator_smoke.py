@@ -6,7 +6,7 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 
-from ui_hierarchy import ancestry, dark_status_icons, effectively_enabled, labelled_choice, system_dialog_wait
+from ui_hierarchy import ancestry, blank_capture, dark_status_icons, effectively_enabled, labelled_choice, system_dialog_wait
 
 PKG = "com.goreecloud.androidaccess"
 
@@ -93,6 +93,13 @@ def main():
                 return
             time.sleep(0.5)
         raise AssertionError("Status bar icons do not suit the app when " + when)
+    def check_capture(blocked, when):
+        for _ in range(6):
+            if blank_capture(adb("exec-out", "screencap")) == blocked:
+                print("Screen capture", "blank" if blocked else "visible", when, flush=True)
+                return
+            time.sleep(0.5)
+        raise AssertionError("Screen capture is not " + ("blank " if blocked else "visible ") + when)
     def tap(s, scroll=False):
         n=wait(s, exact=True, scroll=scroll or s in ("Refresh diagnostics", "Review", "Test read", "Dismiss result", "Close inspection"))
         bounds=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
@@ -119,8 +126,9 @@ def main():
         settle("after first launch")
         wait("Continue setup", tries=20); tap("Continue setup"); wait("Explore safely"); tap("Finish setup")
         wait("Simulation only")
-        wait("LOCAL POLICY LAB · 0.1.0-alpha.23", exact=True)
+        wait("LOCAL POLICY LAB · 0.1.0-alpha.24", exact=True)
         check_status_icons(False, "dark")
+        check_capture(True, "on first use")
         print("PASS visible build version matches expected package version", flush=True)
         (args.evidence / "home.png").write_bytes(adb("exec-out","screencap","-p"))
         wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
@@ -129,7 +137,7 @@ def main():
         tap("Home"); wait("Ready to explore")
         print("PASS five labeled primary destinations and repeated Home selection", flush=True)
         tap("Tools"); wait("Access Doctor")
-        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.23 (23)")
+        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.24 (24)")
         wait("Runtime API: 36"); wait("Declared permissions: 1"); tap("Close inspection"); wait("Local inspection service: connected", scroll=True); print("PASS own-app diagnostics",flush=True)
         tap("Home"); tap("Tools"); wait("Access Doctor")
         tap("Activation readiness", scroll=True)
@@ -183,7 +191,7 @@ def main():
         wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
         print("PASS process restart recovery gate",flush=True)
         tap("Tools"); wait("Access Doctor")
-        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.23 (23)")
+        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.24 (24)")
         tap("Close inspection"); wait("Local inspection service: connected", scroll=True)
         print("PASS inspection reconnect after process restart",flush=True)
         tap("Settings"); wait("Preferences"); tap("Support"); wait("Help and troubleshooting")
@@ -239,6 +247,23 @@ def main():
         wait("Current accent: Moss", scroll=True)
         print("PASS local appearance persists across fresh processes without clearing recovery",flush=True)
         print("PASS local shared accent selection persists with recovery gate",flush=True)
+        # Fresh process with nothing chosen yet: still blocked. Each choice must work at once.
+        check_capture(True, "before any choice")
+        tap("Home"); tap("Settings"); wait("Screenshots", exact=True, scroll=True)
+        for choice in ("Block screenshots", "Allow until I leave", "Always allow"):
+            check_choice(choice)
+        tap("Allow until I leave", scroll=True); check_capture(False, "after allowing until leaving")
+        adb("shell","input","keyevent","KEYCODE_HOME"); time.sleep(1); launch(); wait("Always allow", exact=True, scroll=True)
+        check_capture(True, "after leaving and returning")
+        tap("Always allow", scroll=True); check_capture(False, "after always allowing")
+        wait("Hide in recent apps", scroll=True)
+        adb("shell","am","force-stop",PKG); launch(); wait("Recovery required")
+        check_capture(False, "in a new process after always allowing")
+        tap("Settings"); wait("Preferences")
+        tap("Block screenshots", scroll=True); check_capture(True, "after blocking again")
+        adb("shell","am","force-stop",PKG); launch(); wait("Recovery required")
+        check_capture(True, "in a new process after blocking")
+        print("PASS screenshot choices work at once and only a lasting choice is remembered", flush=True)
         tap("Home"); wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
         tap("Start simulation"); wait("Simulation active")
         tap("Activity"); wait("History capacity: 2 of 50")

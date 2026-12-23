@@ -36,6 +36,8 @@ def verify(main, support):
             "Older API must skip the Recents call")
     content = [offset for offset, op, arg in code if op == "invokestatic" and "ComponentActivityKt.setContent" in arg]
     require(len(content) == 1 and code[i][0] < content[0], "Recents request must precede content")
+    applied = [offset for offset, op, arg in code if op.startswith("invoke") and "Method applyScreenPrivacy:" in arg]
+    require(len(applied) == 1 and code[i][0] < applied[0] < content[0], "Screenshot choice must be applied before content")
     # Kotlin's pinned default-argument constructor explicitly boxes false at
     # parameter index 1. Mask 125 leaves that Boolean argument non-defaulted.
     static = re.search(r"(?ms)^  static \{\};\n(.*?)(?=^  \S|^\}|\Z)", support)
@@ -64,7 +66,7 @@ def main():
         return subprocess.check_output([a.javap, "-c", "-p", "-classpath", str(a.classes), PREFIX+name],
                                        text=True, timeout=30)
     verify(dump("MainActivity"), dump("SupportScreenKt"))
-    print("Compiled privacy contract passed: API 33 guard, false Recents request before content, four report-field keyboard options")
+    print("Compiled privacy contract passed: API 33 guard, false Recents request and screenshot choice before content, four report-field keyboard options")
 
 if __name__ == "__main__":
     main()

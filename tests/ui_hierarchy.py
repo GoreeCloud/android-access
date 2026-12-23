@@ -55,3 +55,14 @@ def dark_status_icons(window_dump, activity):
         raise ValueError(f"Expected one window for the activity, found {len(block)}")
     flags = re.search(r"\bapr=([^\n]*)", block[0])
     return bool(flags) and "LIGHT_STATUS_BARS" in flags[1]
+
+
+def blank_capture(raw):
+    """True if the middle of a raw `screencap` picture is completely black, as Android draws a blocked app."""
+    if len(raw) < 16:
+        raise ValueError("Unreadable screen capture")
+    width, height = (int.from_bytes(raw[i:i + 4], "little") for i in (0, 4))
+    if not width or not height or len(raw) != 16 + width * height * 4:
+        raise ValueError("Unreadable screen capture")
+    pixels = memoryview(raw)[16 + width * (height // 4) * 4:16 + width * (height * 3 // 4) * 4]
+    return not any(any(pixels[channel::4]) for channel in range(3))

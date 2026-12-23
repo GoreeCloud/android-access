@@ -9,8 +9,10 @@ MAIN = """  protected void onCreate(android.os.Bundle);
        8: aload_0
        9: iconst_0
       10: invokevirtual #2 // Method setRecentsScreenshotEnabled:(Z)V
-      13: invokestatic #3 // Method androidx/activity/compose/ComponentActivityKt.setContent$default:()V
-      16: return
+      13: aload_0
+      14: invokespecial #9 // Method applyScreenPrivacy:(Lcom/goreecloud/androidaccess/ScreenPrivacy;)V
+      17: invokestatic #3 // Method androidx/activity/compose/ComponentActivityKt.setContent$default:()V
+      20: return
   protected void onResume();
 """
 SUPPORT = """  public static final void SupportScreen();
@@ -61,6 +63,12 @@ class PrivacyContractTests(unittest.TestCase):
     def test_recents_request_missing(self):
         with self.assertRaisesRegex(ValueError, "exactly one"):
             verify(MAIN.replace("setRecentsScreenshotEnabled", "other"), SUPPORT)
+
+    def test_screenshot_choice_missing_or_late(self):
+        with self.assertRaisesRegex(ValueError, "Screenshot choice"):
+            verify(MAIN.replace("applyScreenPrivacy", "other"), SUPPORT)
+        with self.assertRaisesRegex(ValueError, "Screenshot choice"):
+            verify(MAIN.replace("      17: invokestatic", "      12: invokestatic"), SUPPORT)
 
     def test_defaulted_keyboard_boolean(self):
         with self.assertRaisesRegex(ValueError, "explicit false"):
