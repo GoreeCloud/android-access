@@ -119,6 +119,12 @@ def main():
         tap("Dismiss result")
         tap("Test read"); wait("Demo read denied"); wait("No valid demo grant")
         tap("Dismiss result")
+        # A second one-operation grant is still active here, so the overview must show it.
+        tap("Review"); wait("Review expires in"); tap("Approve demo"); wait("One operation")
+        tap("Home"); tap("View demo sessions", scroll=True); wait("Access Sessions")
+        wait("Active demo sessions: 1"); wait("One operation remaining"); wait("Expires in 0m")
+        tap("Close sessions")
+        print("PASS active session overview shows the granted operation", flush=True)
         tap("Activity"); wait("Access Timeline")
         wait("Filter: All events", scroll=True); tap("Filter: All events"); wait("Event category")
         tap("Allowed (1)"); wait("Showing 1 of", scroll=True); wait("Allowed fictional read", scroll=True)

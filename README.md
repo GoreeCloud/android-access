@@ -7,9 +7,12 @@ Android Access is a planned native, open-source Android-only Shizuku alternative
 ## Status
 Alpha.21 development preview: a native local policy lab for fictional clients. No actual privilege service, client SDK or public release exists. Core functionality is intended to be offline and user-controlled. No exploit, remote privileged interface or unrestricted command proxy is in scope.
 
+- [Implemented features](docs/IMPLEMENTED%20FEATURES.md)
+- [Planned features](docs/PLANNED%20FEATURES.md)
 - [Roadmap](docs/ROADMAP.md)
-- [Features](docs/FEATURES.md)
-- [Objectives](docs/OBJECTIVES.md)
+- [Changelogs](docs/CHANGELOGS.md)
+- [Integrations](docs/INTEGRATIONS.md)
+- [Competitive objectives](docs/COMPETITIVE-OBJECTIVES.md)
 
 ## License
 Apache-2.0 for first-party Android Access materials. The source-vendored GC UI theme, generated palettes, floating navigation and upstream palette tests retain their MIT license; the [exact upstream notice](app/src/main/assets/licenses/gc-ui-MIT.txt) is packaged in the APK. See [pinned source provenance](docs/GC-UI-SOURCE-PROVENANCE.json). This does not establish complete dependency-license clearance.
