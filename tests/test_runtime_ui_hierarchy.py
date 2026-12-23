@@ -1,7 +1,7 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from ui_hierarchy import ancestry, dark_status_icons, effectively_enabled, labelled_choice, system_dialog_wait
+from ui_hierarchy import ancestry, blank_capture, dark_status_icons, effectively_enabled, labelled_choice, system_dialog_wait
 
 ACTIVITY = "com.example/com.example.MainActivity"
 
@@ -74,6 +74,29 @@ class UiHierarchyTest(unittest.TestCase):
         self.assertFalse(dark_status_icons(dump("fl=1"), ACTIVITY))
         with self.assertRaises(ValueError):
             dark_status_icons("  Window #0 Window{1 u0 StatusBar}:\n", ACTIVITY)
+
+
+class BlankCaptureTest(unittest.TestCase):
+    def picture(self, middle, edge=b"\x20\x20\x20\xff"):
+        size = (4).to_bytes(4, "little") + (8).to_bytes(4, "little") + bytes(8)
+        return size + edge * 8 + middle * 16 + edge * 8
+
+    def test_black_middle_is_blank_even_with_system_bars_visible(self):
+        self.assertTrue(blank_capture(self.picture(b"\0\0\0\xff")))
+
+    def test_any_colour_is_visible(self):
+        for pixel in (b"\1\0\0\xff", b"\0\1\0\xff", b"\0\0\1\xff"):
+            self.assertFalse(blank_capture(self.picture(pixel)))
+
+    def test_one_pixel_is_enough(self):
+        picture = bytearray(self.picture(b"\0\0\0\xff"))
+        picture[16 + 8 * 4 + 5 * 4] = 9
+        self.assertFalse(blank_capture(bytes(picture)))
+
+    def test_unreadable_capture_is_an_error(self):
+        for raw in (b"", bytes(16), self.picture(b"\0\0\0\xff")[:-1]):
+            with self.assertRaises(ValueError):
+                blank_capture(raw)
 
 
 if __name__ == "__main__":

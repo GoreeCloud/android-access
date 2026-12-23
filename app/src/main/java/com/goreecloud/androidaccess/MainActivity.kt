@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.ui.platform.LocalContext
 import android.os.SystemClock
+import android.view.WindowManager
 import androidx.core.content.edit
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -41,6 +42,8 @@ import kotlinx.coroutines.delay
 
 class LabViewModel : ViewModel() {
     val lab = PolicyLab { SystemClock.elapsedRealtime() }
+    /** Kept here so that rotating the phone does not count as leaving the app. */
+    internal var screenPrivacy by mutableStateOf<ScreenPrivacy?>(null)
 }
 class MainActivity : ComponentActivity() {
     private val model by lazy { ViewModelProvider(this)[LabViewModel::class.java] }
@@ -50,10 +53,33 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Recents previews can retain report text even after in-memory state is discarded.
-        // This OS request does not disable user-initiated screenshots or screen sharing.
+        // Hidden first; the person's own choice is applied next, before anything is shown.
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+        applyScreenPrivacy(model.screenPrivacy ?: ScreenPrivacy.restore(preferences().all))
         enableEdgeToEdge()
-        setContent { AccessApp(model.lab, resumed, inspection, foregroundEpoch, ::matchSystemBars) }
+        setContent {
+            AccessApp(model.lab, resumed, inspection, foregroundEpoch, ::matchSystemBars,
+                model.screenPrivacy ?: ScreenPrivacy(), ::changeScreenPrivacy)
+        }
+    }
+    private fun preferences() = getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+    private fun applyScreenPrivacy(choice: ScreenPrivacy) {
+        model.screenPrivacy = choice
+        if (choice.blocked) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(choice.recentsPicture)
+    }
+    private fun changeScreenPrivacy(choice: ScreenPrivacy) {
+        applyScreenPrivacy(choice)
+        preferences().edit {
+            putString(ScreenPrivacy.MODE, choice.storedMode)
+            putBoolean(ScreenPrivacy.HIDE_FROM_RECENTS, choice.hideFromRecents)
+        }
+    }
+    override fun onStop() {
+        // A temporary choice ends when the person leaves, not when the screen turns.
+        if (!isChangingConfigurations) model.screenPrivacy?.let { applyScreenPrivacy(it.afterLeaving()) }
+        super.onStop()
     }
     /** The app has its own light and dark setting, so bar icons must follow it and not the phone's. */
     private fun matchSystemBars(dark: Boolean) {
@@ -80,6 +106,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private const val PREFERENCES = "appearance_and_guidance"
 private enum class Page(val title: String) {
     HOME("Home"), APPS("Apps"), ACTIVITY("Activity"), TOOLS("Tools"), SETTINGS("Settings")
 }
@@ -105,12 +132,12 @@ private enum class Page(val title: String) {
 }
 
 @Composable private fun AccessApp(lab: PolicyLab, resumed: Boolean, inspection: InspectionConnection, foregroundEpoch: Long,
-    matchSystemBars: (Boolean) -> Unit) {
+    matchSystemBars: (Boolean) -> Unit, screenPrivacy: ScreenPrivacy, changeScreenPrivacy: (ScreenPrivacy) -> Unit) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var state by remember { mutableStateOf(lab.snapshot()) }
     var duration by remember(state.review?.id) { mutableStateOf(Duration.ONCE) }
     val context = LocalContext.current
-    val preferences = remember(context) { context.getSharedPreferences("appearance_and_guidance", Context.MODE_PRIVATE) }
+    val preferences = remember(context) { context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE) }
     var dark by remember(preferences) { mutableStateOf(preferences.getBoolean("dark_appearance", true)) }
     var accent by remember(preferences) {
         mutableStateOf(resolveAppearanceAccent(
@@ -413,12 +440,13 @@ private enum class Page(val title: String) {
                                 )
                             }
                             LaunchedEffect(resumed) { if (!resumed) choosingAccent = false }
-                            Text("Appearance and setup completion are stored only on this device.",
+                            Text("Appearance, screenshot choices and setup completion are stored only on this device.",
                                 style = MaterialTheme.typography.bodySmall)
                             Text("Demo grants and pending reviews are revoked when the app pauses. Lockdown survives screen recreation. Every fresh process requires recovery before starting. No grants or event history are persisted.")
                             Text("No accounts, telemetry, cloud sync or privileged access.")
                             OutlinedButton({ lab.stop(); refresh(); setupStep = 0; showSetup = true }, Modifier.fillMaxWidth()) { Text("Revisit setup guide") }
                         }
+                        Panel { ScreenPrivacyChoices(screenPrivacy, Build.VERSION.SDK_INT >= 33, changeScreenPrivacy) }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
