@@ -6,6 +6,7 @@ Development previews only. Nothing here has been released. Dates are when the ch
 
 - 2026-12-23: The emulator test reads a control's state from the button and its containers, not only from its label. It also checks that clearing history does nothing while the simulation runs.
 - 2026-12-23: The emulator test checks an active session in the overview.
+- 2026-12-23: The emulator test has 12 minutes to finish, up from 8, because it now covers more.
 - 2026-12-23: Added the standard document set. Planned features and competitive objectives replace the earlier features and objectives pages.
 
 ## Development previews

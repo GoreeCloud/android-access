@@ -12,3 +12,7 @@ Home exposes a centralized, read-only overview of the existing fictional grant s
 ## Active overview check
 
 The emulator test now approves a second one-operation grant, opens the overview, and checks that it lists one active session with one operation remaining and an expiry. The earlier check that a stopped lab lists no sessions is unchanged. This covers one grant on one emulator image. Several grants at once, live countdown updates, large text and screen readers are still untested on screen.
+
+## Time limit
+
+Workflow 51297096721 passed every check it reached, including the active overview, and was then stopped by the 480-second limit before the last step. The previous run had used 454 of those seconds. The limit is now 720 seconds, inside the job's 25-minute limit. No check was removed or relaxed.
