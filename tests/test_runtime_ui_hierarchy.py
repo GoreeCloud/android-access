@@ -1,7 +1,7 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from ui_hierarchy import ancestry, dark_status_icons, effectively_enabled, labelled_choice
+from ui_hierarchy import ancestry, dark_status_icons, effectively_enabled, labelled_choice, system_dialog_wait
 
 ACTIVITY = "com.example/com.example.MainActivity"
 
@@ -52,6 +52,19 @@ class UiHierarchyTest(unittest.TestCase):
                               '<node text="Clear" checkable="false"/></node></hierarchy>')
         self.assertTrue(labelled_choice(joined, find(joined)))
         self.assertFalse(labelled_choice(apart, find(apart)))
+
+    def test_only_a_dialog_about_the_system_can_be_waited_out(self):
+        def dialog(title, button="aerr_wait"):
+            return list(ET.fromstring(f'<h><node package="android" text="{title}"/>'
+                                      f'<node package="android" resource-id="android:id/{button}" text="Wait"/></h>').iter("node"))
+        self.assertIsNone(system_dialog_wait([], "Android Access"))
+        self.assertIsNone(system_dialog_wait(list(hierarchy().iter("node")), "Android Access"))
+        self.assertEqual("Wait", system_dialog_wait(dialog("System UI isn't responding"), "Android Access").get("text"))
+        for title in ("Android Access isn't responding", "Android Access keeps stopping"):
+            with self.assertRaisesRegex(AssertionError, "app stopped working"):
+                system_dialog_wait(dialog(title), "Android Access")
+        with self.assertRaisesRegex(AssertionError, "Unexpected system dialog"):
+            system_dialog_wait(dialog("Something else", button="ok"), "Android Access")
 
     def test_status_icons_are_read_from_the_right_window(self):
         def dump(flags, other="apr=LIGHT_STATUS_BARS"):

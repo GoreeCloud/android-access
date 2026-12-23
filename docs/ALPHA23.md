@@ -15,3 +15,9 @@ The whole change since the first planning files was reviewed before its first me
 - **Notices:** `NOTICE` said that no outside source was included. It now names the GoreeCloud UI files and the packaged libraries. `SECURITY.md` no longer describes a draft branch.
 
 The emulator test sets the phone to light, then checks the icon setting with the app dark and with the app light. It also checks that a duration choice and the checkbox are joined to their labels. One JVM test covers the history change. No permission, dependency, stored data or network access changed.
+
+## First hosted run
+
+Workflow 51319761380 passed the build job. The emulator job then stopped at the first screen, with a dialog from Android itself covering the app. The app was in the foreground and had logged no error. Earlier runs had the same startup problem, noted in ALPHA11.md and RUNTIME-EVIDENCE.md, but the dialog was never identified.
+
+The test now prints the text of such a dialog. During startup only, it presses Wait when the dialog is about the system. A dialog that names Android Access, or any other system dialog, still fails the test at once. No check was removed.

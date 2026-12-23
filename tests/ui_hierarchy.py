@@ -30,6 +30,23 @@ def labelled_choice(root, label):
     return any(item.get("checkable") == "true" for item in ancestry(root, label)[1:])
 
 
+def system_dialog_wait(nodes, app_name):
+    """Return the Wait button of a dialog about the system itself, or None when there is no dialog.
+
+    A dialog that names the app under test, or that offers no Wait button, is a failure.
+    """
+    dialog = [n for n in nodes if n.get("package") == "android"]
+    if not dialog:
+        return None
+    text = " / ".join(filter(None, (n.get("text") for n in dialog)))
+    if app_name in text:
+        raise AssertionError("The app stopped working: " + text)
+    for item in dialog:
+        if item.get("resource-id") == "android:id/aerr_wait":
+            return item
+    raise AssertionError("Unexpected system dialog: " + text)
+
+
 def dark_status_icons(window_dump, activity):
     """True when the activity asks for dark status bar icons, for use on a light background."""
     blocks = re.split(r"(?m)^\s*Window #\d+ ", window_dump)

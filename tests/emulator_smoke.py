@@ -6,7 +6,7 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 
-from ui_hierarchy import ancestry, dark_status_icons, effectively_enabled, labelled_choice
+from ui_hierarchy import ancestry, dark_status_icons, effectively_enabled, labelled_choice, system_dialog_wait
 
 PKG = "com.goreecloud.androidaccess"
 
@@ -56,6 +56,7 @@ def main():
             time.sleep(0.5)
         # Do not print other apps' UI text.
         print("Packages observed:", sorted({n.get("package", "") for n in last}), flush=True)
+        print("System dialog text:", [label(n) for n in last if n.get("package")=="android" and label(n)], flush=True)
         print("Android Access labels:", [label(n) for n in last if n.get("package")==PKG and label(n)], flush=True)
         raise AssertionError("Missing expected UI: " + s)
     def control_enabled(s):
@@ -64,6 +65,22 @@ def main():
         states = [(n.get("class", "").rsplit(".", 1)[-1], n.get("enabled")) for n in ancestry(latest["root"], node)[:3]]
         print("Control state, label first:", s, states, flush=True)
         return effectively_enabled(latest["root"], node)
+    def settle(when):
+        """Startup only: let the emulator's own system recover. Never dismisses a dialog about this app."""
+        for _ in range(12):
+            try:
+                current = nodes()
+            except (subprocess.SubprocessError, ET.ParseError):
+                time.sleep(1)
+                continue
+            button = system_dialog_wait(current, "Android Access")
+            if button is None:
+                return
+            print("System dialog", when + ":", [label(n) for n in current if n.get("package") == "android" and label(n)], flush=True)
+            left, top, right, bottom = map(int, re.findall(r"\d+", button.get("bounds")))
+            adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+            time.sleep(3)
+        raise AssertionError("The emulator did not settle " + when)
     def check_choice(s):
         node = wait(s, exact=True, scroll=True)
         assert labelled_choice(latest["root"], node), "Choice is not joined to its label: " + s
@@ -94,10 +111,12 @@ def main():
         # Dismiss only the ordinary keyguard on the disposable QA emulator; no credential bypass.
         adb("shell","wm","dismiss-keyguard")
         # A light phone and a dark app is the case where bar icons can become unreadable.
-        adb("shell","cmd","uimode","night","no")
+        if b"night mode: no" not in adb("shell","cmd","uimode","night").lower():
+            adb("shell","cmd","uimode","night","no")
+        settle("before install")
         print(adb("install","-r",str(args.apk)).decode(),flush=True)
         launch()
-        # Allow initial system overlays to settle without tapping or dismissing them.
+        settle("after first launch")
         wait("Continue setup", tries=20); tap("Continue setup"); wait("Explore safely"); tap("Finish setup")
         wait("Simulation only")
         wait("LOCAL POLICY LAB · 0.1.0-alpha.23", exact=True)
