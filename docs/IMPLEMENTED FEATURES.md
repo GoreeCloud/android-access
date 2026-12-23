@@ -1,6 +1,6 @@
 # Implemented features
 
-Current source: 0.1.0-alpha.21, a development preview. Everything here runs without special privileges. Clients, grants, events and results are fictional. There is no ADB or root service, no client SDK and no release.
+Current source: 0.1.0-alpha.22, a development preview. Everything here runs without special privileges. Clients, grants, events and results are fictional. There is no ADB or root service, no client SDK and no release.
 
 | Feature | What works | Since |
 |---|---|---|
@@ -13,6 +13,7 @@ Current source: 0.1.0-alpha.21, a development preview. Everything here runs with
 | Activation readiness | Read-only assessment; activation itself stays blocked | Alpha.11 |
 | Support | Bug report editor with preview, chosen sharing, private vulnerability link and discard confirmation | Alpha.8, Alpha.12 |
 | Appearance | Dark or light and four shared accents, remembered on the device | Alpha.14, Alpha.18 |
+| Official icon | The approved Plugged-in shell icon, with adaptive and themed versions | Alpha.22 |
 | Navigation and theme | Shared GoreeCloud UI theme and compact navigation; a rail on large screens | Alpha.16, Alpha.17 |
 
 ## Evidence
