@@ -6,6 +6,8 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 
+from ui_hierarchy import ancestry, effectively_enabled
+
 PKG = "com.goreecloud.androidaccess"
 
 def main():
@@ -24,13 +26,15 @@ def main():
     if adb("shell", "getprop", "ro.boot.qemu").strip() != b"1" and adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1":
         raise SystemExit("Emulator identity not verified")
     args.evidence.mkdir(parents=True, exist_ok=False)
+    latest = {}
     def nodes():
         output = adb("shell", "uiautomator", "dump", "/data/local/tmp/android-access-smoke.xml")
         if b"dumped to" not in output.lower():
             raise subprocess.SubprocessError("UI hierarchy not available")
         raw = adb("exec-out", "cat", "/data/local/tmp/android-access-smoke.xml")
         (args.evidence / "last-ui.xml").write_bytes(raw)
-        return list(ET.fromstring(raw).iter("node"))
+        latest["root"] = ET.fromstring(raw)
+        return list(latest["root"].iter("node"))
     def label(n):
         return " ".join(filter(None, [n.get("text"), n.get("content-desc")]))
     def wait(s, tries=6, exact=False, scroll=False):
@@ -54,6 +58,12 @@ def main():
         print("Packages observed:", sorted({n.get("package", "") for n in last}), flush=True)
         print("Android Access labels:", [label(n) for n in last if n.get("package")==PKG and label(n)], flush=True)
         raise AssertionError("Missing expected UI: " + s)
+    def control_enabled(s):
+        # A Compose label reports enabled even when its button is not; include its containers.
+        node = wait(s, exact=True, scroll=True)
+        states = [(n.get("class", "").rsplit(".", 1)[-1], n.get("enabled")) for n in ancestry(latest["root"], node)[:3]]
+        print("Control state, label first:", s, states, flush=True)
+        return effectively_enabled(latest["root"], node)
     def tap(s, scroll=False):
         n=wait(s, exact=True, scroll=scroll or s in ("Refresh diagnostics", "Review", "Test read", "Dismiss result", "Close inspection"))
         bounds=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
@@ -188,9 +198,12 @@ def main():
         tap("Home"); wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
         tap("Start simulation"); wait("Simulation active")
         tap("Activity"); wait("History capacity: 2 of 50")
-        assert wait("Clear demo history", exact=True, scroll=True).get("enabled") == "false", "Active history clear must be disabled"
+        assert not control_enabled("Clear demo history"), "Active history clear must be disabled"
+        tap("Clear demo history", scroll=True)
+        assert not any("Clear fictional history?" in label(n) for n in nodes()), "Active history clear must not open"
         tap("Home"); tap("Stop and revoke all"); wait("Ready to explore")
         tap("Activity"); wait("History capacity: 3 of 50")
+        assert control_enabled("Clear demo history"), "Stopped history clear must be enabled"
         tap("Clear demo history", scroll=True); wait("Clear fictional history?")
         tap("Keep history"); wait("History capacity: 3 of 50")
         tap("Clear demo history", scroll=True); wait("Clear fictional history?")
