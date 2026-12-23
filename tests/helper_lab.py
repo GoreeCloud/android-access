@@ -105,7 +105,8 @@ class Host:
 
     def running(self, pattern):
         """True if a process whose command line starts this way exists on the device."""
-        listing = self.run(("-s", SERIAL, "shell", "ps", "-A", "-w", "-o", "ARGS="), 20, limit=262144)
+        # CMDLINE, not ARGS: Android leaves the program's folder out of ARGS.
+        listing = self.run(("-s", SERIAL, "shell", "ps", "-A", "-w", "-o", "CMDLINE="), 20, limit=262144)
         return any(line.strip().startswith(pattern) for line in listing.splitlines())
 
     def until(self, wanted, pattern, seconds=20):
@@ -142,6 +143,8 @@ class Host:
         elif name == "join":
             self.helper = self.start(value)
             self.helper.expect("HELPER joined")
+            # Proves this check can see the helper, so a later "not running" means something.
+            self.until(True, "app_process /system/bin " + HELPER)
         elif name in ("refused-expired", "refused-wrong-value", "refused-no-offer"):
             self.start(value).expect("HELPER ended refused " + name.removeprefix("refused-"))
         elif name == "command-running":
