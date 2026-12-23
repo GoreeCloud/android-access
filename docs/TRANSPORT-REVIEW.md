@@ -18,6 +18,8 @@ December 10, 2026: examined pinned MuntashirAkon/libadb-android commit c849886eb
 
 Unmodified library is not admitted. Evaluate a narrowly scoped, owner-authorized external Android SDK platform-tools bootstrap on a disposable emulator as the first isolated feasibility target, not an app feature or production enrollment. Wireless pairing is an Android 11+ user-authorized workflow; never infer authorization from a missing user restriction or silently enable debugging. Keep pairing/connection identity, cancellation, revocation and operation admission distinct. Before implementing any app transport, qualify a concrete dependency revision and provenance, establish peer authentication across pairing and reconnect, enforce user/profile policy and typed capabilities, bound operations and test negative cases. No arbitrary command strings, general elevated IPC, background reconnect, hidden API bypass, root installation or unattended device enrollment.
 
+The first step of that evaluation is the [host transport check](HOST-TRANSPORT.md).
+
 Official reference: https://developer.android.com/tools/adb
 
 ## Runtime input admission
