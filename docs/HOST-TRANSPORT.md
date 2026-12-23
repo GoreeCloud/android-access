@@ -22,7 +22,7 @@ The app has not changed. It still has no ADB access, no Internet permission and 
 
 ## What this does not prove
 
-- **Pairing.** Nothing here pairs a device or handles a pairing key. The requirement that pairing is tied to the later connection is still open.
+- **Pairing.** Nothing here pairs a device or handles a pairing key. ADB pairing cannot prove which phone a later connection reaches; see the [helper prototype](HELPER-PROTOTYPE.md).
 - **Access from the app.** The commands run on the computer. The app takes no part.
 - **What happens on the device after a stop.** Stopping ends the program on the computer. A command already started on the device may run until it finishes. Real operations will need their own way to stop on the device.
 - **Physical phones.** None is used.

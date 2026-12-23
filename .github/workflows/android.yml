@@ -26,6 +26,10 @@ jobs:
       - run: sdkmanager --install "platforms;android-37.1" "build-tools;36.0.0"
       - run: gradle :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
       - run: python3 tests/manifest_contract.py
+      - name: Build and test the separate helper prototype
+        run: |
+          python3 tests/helper_lab_contract.py
+          gradle :helperlab:testDebugUnitTest :helperlab:assembleDebug :helperlab:lintDebug :helperlabother:assembleDebug :helperlabother:lintDebug
       - run: |
           set -o pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print app/build/outputs/apk/debug/app-debug.apk | python3 tests/apk_contract.py
@@ -52,6 +56,20 @@ jobs:
         with:
           name: verified-android-apk-${{ github.run_attempt }}
           path: ${{ runner.temp }}/verified-apk/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Stage test-only helper prototype
+        run: |
+          set -eu -o pipefail
+          mkdir -p "$RUNNER_TEMP/helper-lab"
+          cp helperlab/build/outputs/apk/debug/helperlab-debug.apk helperlabother/build/outputs/apk/debug/helperlabother-debug.apk "$RUNNER_TEMP/helper-lab/"
+          cd "$RUNNER_TEMP/helper-lab"
+          sha256sum helperlab-debug.apk helperlabother-debug.apk | tee SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: test-only-helper-lab-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/helper-lab/
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
@@ -91,6 +109,10 @@ jobs:
         with:
           name: verified-android-apk-${{ github.run_attempt }}
           path: ${{ runner.temp }}/verified-apk
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: test-only-helper-lab-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/helper-lab
       - name: Verify exact transferred candidate
         run: |
           set -eu -o pipefail
@@ -104,6 +126,9 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tests/runtime_gc_ui_notice.py" app-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app-debug.apk
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print app-debug.apk | python3 "$GITHUB_WORKSPACE/tests/apk_contract.py"
+          cd "$RUNNER_TEMP/helper-lab"
+          test "$(cut -c67- SHA256SUMS | tr '\n' ' ')" = "helperlab-debug.apk helperlabother-debug.apk "
+          sha256sum --check --strict SHA256SUMS
       - name: Run Android-only synthetic acceptance
         shell: bash
         run: |
@@ -122,6 +147,7 @@ jobs:
           test "$(timeout 5 "$adb" -s emulator-5580 shell getprop sys.boot_completed | tr -d '\r')" = 1
           timeout 720 python3 -u tests/emulator_smoke.py --adb "$adb" --serial emulator-5580 --apk "$RUNNER_TEMP/verified-apk/app-debug.apk" --evidence "$RUNNER_TEMP/android-access-qa"
           timeout 180 python3 -u tests/host_transport_probe.py --apk "$RUNNER_TEMP/verified-apk/app-debug.apk" --receipt "$RUNNER_TEMP/android-access-qa/host-transport-receipt.json"
+          timeout 360 python3 -u tests/helper_lab.py --lab "$RUNNER_TEMP/helper-lab/helperlab-debug.apk" --other "$RUNNER_TEMP/helper-lab/helperlabother-debug.apk" --receipt "$RUNNER_TEMP/android-access-qa/helper-lab-receipt.json"
       - name: Retain bounded failure receipt
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

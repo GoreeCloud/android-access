@@ -4,6 +4,7 @@ Development previews only. Nothing here has been released. Dates are when the ch
 
 ## Unreleased
 
+- 2026-12-23: Added a separate, test-only [helper prototype](HELPER-PROTOTYPE.md) for the emulator. It is not part of the app.
 - 2026-12-23: Added a [host transport check](HOST-TRANSPORT.md) for the emulator test. It is test code only; the app still has no ADB access.
 - 2026-12-23: The emulator test reads a control's state from the button and its containers, not only from its label. It also checks that clearing history does nothing while the simulation runs.
 - 2026-12-23: The emulator test checks an active session in the overview.

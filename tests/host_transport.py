@@ -58,7 +58,7 @@ class Operation(enum.Enum):
 def platform_tools(adb):
     """Return a runner that executes one platform-tools command within strict bounds."""
 
-    def run(command, seconds, stop=lambda: None):
+    def run(command, seconds, stop=lambda: None, limit=MAX_BYTES):
         deadline = time.monotonic() + seconds
         output = bytearray()
         reason = stop()
@@ -78,7 +78,7 @@ def platform_tools(adb):
                         if not chunk:
                             break
                         output += chunk
-                        require(len(output) <= MAX_BYTES, "output-too-large")
+                        require(len(output) <= limit, "output-too-large")
             try:
                 code = child.wait(timeout=max(deadline - time.monotonic(), 0.01))
             except subprocess.TimeoutExpired:

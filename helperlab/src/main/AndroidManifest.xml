@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Test-only. The provider is the only entry point. DUMP keeps ordinary apps out; HelperGate then checks the caller. -->
+    <application android:allowBackup="false" android:label="Android Access helper lab">
+        <provider
+            android:name=".HelperProvider"
+            android:authorities="com.goreecloud.androidaccess.helperlab"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+    <instrumentation android:name=".LabRun" android:targetPackage="com.goreecloud.androidaccess.helperlab" />
+</manifest>
