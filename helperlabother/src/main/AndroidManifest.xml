@@ -1,6 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <!-- Test-only. Plays another app that tries to pass itself off as the helper. -->
-    <uses-permission android:name="android.permission.DUMP" />
+    <!-- Android gives this only through ADB. The test grants it to prove that the permission alone is not enough. -->
+    <uses-permission android:name="android.permission.DUMP" tools:ignore="ProtectedPermissions" />
     <queries><provider android:authorities="com.goreecloud.androidaccess.helperlab" /></queries>
     <application android:allowBackup="false" android:label="Android Access other app" />
     <instrumentation android:name=".OtherRun" android:targetPackage="com.goreecloud.androidaccess.helperlabother" />
