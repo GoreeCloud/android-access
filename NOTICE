@@ -1,4 +1,13 @@
 Android Access
 Copyright 2026 GoreeCloud
 
-No third-party source incorporated at initial planning baseline.
+First-party source is licensed under Apache-2.0. See LICENSE.
+
+This repository includes unmodified source files from GoreeCloud UI
+(https://github.com/GoreeCloud/gc-ui), licensed under the MIT license. The
+files and their revision are listed in docs/GC-UI-SOURCE-PROVENANCE.json, and
+the license text is in app/src/main/assets/licenses/gc-ui-MIT.txt.
+
+Built apps also contain AndroidX, Jetpack Compose and Kotlin libraries under
+their own licenses. The exact libraries are listed in
+security/runtime-input-baseline.json.
