@@ -6,7 +6,7 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 
-from ui_hierarchy import ancestry, effectively_enabled
+from ui_hierarchy import ancestry, dark_status_icons, effectively_enabled, labelled_choice
 
 PKG = "com.goreecloud.androidaccess"
 
@@ -64,6 +64,18 @@ def main():
         states = [(n.get("class", "").rsplit(".", 1)[-1], n.get("enabled")) for n in ancestry(latest["root"], node)[:3]]
         print("Control state, label first:", s, states, flush=True)
         return effectively_enabled(latest["root"], node)
+    def check_choice(s):
+        node = wait(s, exact=True, scroll=True)
+        assert labelled_choice(latest["root"], node), "Choice is not joined to its label: " + s
+    def check_status_icons(dark, when):
+        for _ in range(4):
+            dump = adb("shell", "dumpsys", "window", "windows").decode(errors="replace")
+            actual = dark_status_icons(dump, PKG + "/" + PKG + ".MainActivity")
+            if actual == dark:
+                print("Status bar icons", "dark" if dark else "light", "with app", when, flush=True)
+                return
+            time.sleep(0.5)
+        raise AssertionError("Status bar icons do not suit the app when " + when)
     def tap(s, scroll=False):
         n=wait(s, exact=True, scroll=scroll or s in ("Refresh diagnostics", "Review", "Test read", "Dismiss result", "Close inspection"))
         bounds=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
@@ -81,12 +93,15 @@ def main():
         adb("shell","input","keyevent","KEYCODE_WAKEUP")
         # Dismiss only the ordinary keyguard on the disposable QA emulator; no credential bypass.
         adb("shell","wm","dismiss-keyguard")
+        # A light phone and a dark app is the case where bar icons can become unreadable.
+        adb("shell","cmd","uimode","night","no")
         print(adb("install","-r",str(args.apk)).decode(),flush=True)
         launch()
         # Allow initial system overlays to settle without tapping or dismissing them.
         wait("Continue setup", tries=20); tap("Continue setup"); wait("Explore safely"); tap("Finish setup")
         wait("Simulation only")
-        wait("LOCAL POLICY LAB · 0.1.0-alpha.22", exact=True)
+        wait("LOCAL POLICY LAB · 0.1.0-alpha.23", exact=True)
+        check_status_icons(False, "dark")
         print("PASS visible build version matches expected package version", flush=True)
         (args.evidence / "home.png").write_bytes(adb("exec-out","screencap","-p"))
         wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
@@ -95,7 +110,7 @@ def main():
         tap("Home"); wait("Ready to explore")
         print("PASS five labeled primary destinations and repeated Home selection", flush=True)
         tap("Tools"); wait("Access Doctor")
-        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.22 (22)")
+        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.23 (23)")
         wait("Runtime API: 36"); wait("Declared permissions: 1"); tap("Close inspection"); wait("Local inspection service: connected", scroll=True); print("PASS own-app diagnostics",flush=True)
         tap("Home"); tap("Tools"); wait("Access Doctor")
         tap("Activation readiness", scroll=True)
@@ -114,6 +129,7 @@ def main():
         tap("Home")
         tap("Start simulation"); wait("Simulation active")
         tap("Apps"); wait("Fictional clients"); tap("Review"); wait("Review expires in")
+        check_choice("5 minutes")
         tap("Approve demo"); wait("One operation")
         tap("Test read"); wait("Fictional result"); wait("One-use grant consumed")
         tap("Dismiss result")
@@ -148,7 +164,7 @@ def main():
         wait("Recovery required"); tap("Confirm recovery"); wait("Ready to explore")
         print("PASS process restart recovery gate",flush=True)
         tap("Tools"); wait("Access Doctor")
-        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.22 (22)")
+        tap("Refresh diagnostics"); wait("Installed build: 0.1.0-alpha.23 (23)")
         tap("Close inspection"); wait("Local inspection service: connected", scroll=True)
         print("PASS inspection reconnect after process restart",flush=True)
         tap("Settings"); wait("Preferences"); tap("Support"); wait("Help and troubleshooting")
@@ -173,6 +189,8 @@ def main():
             adb("shell","input","text",value)
             adb("shell","input","keyevent","KEYCODE_BACK")
             wait(value, scroll=True)
+        check_choice("Include optional own-app build details")
+        print("PASS choices are joined to their labels", flush=True)
         tap("Preview report",scroll=True)
         wait("Review report"); wait("SyntheticQA")
         print("PASS local support preview",flush=True)
@@ -189,6 +207,7 @@ def main():
         tap("Choose accent", scroll=True); wait("Shared accent")
         tap("Lagoon"); wait("Current accent: Lagoon", scroll=True)
         tap("Dark appearance", scroll=True); wait("Current appearance: Light", scroll=True)
+        check_status_icons(True, "light")
         adb("shell","am","force-stop",PKG); launch()
         wait("Recovery required")
         tap("Settings"); wait("Preferences"); wait("Current appearance: Light",scroll=True)

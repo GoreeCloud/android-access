@@ -1,6 +1,6 @@
 # Implemented features
 
-Current source: 0.1.0-alpha.22, a development preview. Everything here runs without special privileges. Clients, grants, events and results are fictional. There is no ADB or root service, no client SDK and no release.
+Current source: 0.1.0-alpha.23, a development preview. Everything here runs without special privileges. Clients, grants, events and results are fictional. There is no ADB or root service, no client SDK and no release.
 
 | Feature | What works | Since |
 |---|---|---|
@@ -23,5 +23,5 @@ Each change is checked by JVM tests, Python contract tests, lint, manifest and s
 ## Known limits
 
 - Runtime checks cover one emulator image. Other Android versions, manufacturers and screen sizes are not qualified.
-- Screen reader, large text and full visual acceptance have not been done.
+- Duration choices and the build details checkbox are now joined to their labels for screen readers. A full screen reader, large text and visual review has not been done.
 - Requests to hide Recents previews or turn off keyboard correction depend on Android and the keyboard. They are not guarantees.

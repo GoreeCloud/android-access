@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import android.os.SystemClock
 import androidx.core.content.edit
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
@@ -52,7 +53,13 @@ class MainActivity : ComponentActivity() {
         // This OS request does not disable user-initiated screenshots or screen sharing.
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         enableEdgeToEdge()
-        setContent { AccessApp(model.lab, resumed, inspection, foregroundEpoch) }
+        setContent { AccessApp(model.lab, resumed, inspection, foregroundEpoch, ::matchSystemBars) }
+    }
+    /** The app has its own light and dark setting, so bar icons must follow it and not the phone's. */
+    private fun matchSystemBars(dark: Boolean) {
+        val transparent = android.graphics.Color.TRANSPARENT
+        val style = SystemBarStyle.auto(transparent, transparent) { dark }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
     override fun onResume() {
         super.onResume()
@@ -97,7 +104,8 @@ private enum class Page(val title: String) {
     }
 }
 
-@Composable private fun AccessApp(lab: PolicyLab, resumed: Boolean, inspection: InspectionConnection, foregroundEpoch: Long) {
+@Composable private fun AccessApp(lab: PolicyLab, resumed: Boolean, inspection: InspectionConnection, foregroundEpoch: Long,
+    matchSystemBars: (Boolean) -> Unit) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var state by remember { mutableStateOf(lab.snapshot()) }
     var duration by remember(state.review?.id) { mutableStateOf(Duration.ONCE) }
@@ -117,6 +125,7 @@ private enum class Page(val title: String) {
     var support by remember(foregroundEpoch) { mutableStateOf(false) }
     LaunchedEffect(resumed) { if (!resumed) { diagnostics = null; readiness = null; support = false } }
     fun refresh() { state = lab.snapshot() }
+    LaunchedEffect(dark) { matchSystemBars(dark) }
     LaunchedEffect(lab, resumed) { refresh(); while (resumed) { delay(500); refresh() } }
     GoreeCloudExpressiveTheme(darkTheme = dark, accent = accent,
         dynamicWallpaperColors = false, reduceMotion = true) {
@@ -495,10 +504,17 @@ private enum class Page(val title: String) {
                     Text(review.capability.title)
                     Text("This authorizes only a fictional read inside the local simulation.")
                     Text("Review expires in " + (((review.expiresAt - state.now).coerceAtLeast(0) + 999) / 1000) + " seconds")
-                    Duration.entries.forEach { option ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = duration == option, onClick = { duration = option })
-                            Text(option.title)
+                    Column(Modifier.selectableGroup()) {
+                        Duration.entries.forEach { option ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    .selectable(selected = duration == option, role = Role.RadioButton,
+                                        onClick = { duration = option }),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(selected = duration == option, onClick = null)
+                                Text(option.title, Modifier.padding(start = 12.dp))
+                            }
                         }
                     }
                 } }, confirmButton = { TextButton({

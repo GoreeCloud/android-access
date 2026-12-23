@@ -1,7 +1,9 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from ui_hierarchy import ancestry, effectively_enabled
+from ui_hierarchy import ancestry, dark_status_icons, effectively_enabled, labelled_choice
+
+ACTIVITY = "com.example/com.example.MainActivity"
 
 
 def hierarchy(button="true", label="true", screen="true"):
@@ -42,6 +44,23 @@ class UiHierarchyTest(unittest.TestCase):
     def test_node_from_another_hierarchy_is_rejected(self):
         with self.assertRaises(ValueError):
             effectively_enabled(hierarchy(), find(hierarchy()))
+
+
+    def test_choice_is_labelled_only_when_it_contains_the_label(self):
+        joined = ET.fromstring('<hierarchy><node checkable="true"><node text="Clear" checkable="false"/></node></hierarchy>')
+        apart = ET.fromstring('<hierarchy><node checkable="false"><node checkable="true"/>'
+                              '<node text="Clear" checkable="false"/></node></hierarchy>')
+        self.assertTrue(labelled_choice(joined, find(joined)))
+        self.assertFalse(labelled_choice(apart, find(apart)))
+
+    def test_status_icons_are_read_from_the_right_window(self):
+        def dump(flags, other="apr=LIGHT_STATUS_BARS"):
+            return (f"  Window #0 Window{{1 u0 StatusBar}}:\n    mAttrs={{x\n      {other}}}\n"
+                    f"  Window #1 Window{{2 u0 {ACTIVITY}}}:\n    mAttrs={{x\n      {flags}}}\n")
+        self.assertTrue(dark_status_icons(dump("apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS"), ACTIVITY))
+        self.assertFalse(dark_status_icons(dump("fl=1"), ACTIVITY))
+        with self.assertRaises(ValueError):
+            dark_status_icons("  Window #0 Window{1 u0 StatusBar}:\n", ACTIVITY)
 
 
 if __name__ == "__main__":

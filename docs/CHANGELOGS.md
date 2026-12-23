@@ -13,6 +13,7 @@ Development previews only. Nothing here has been released. Dates are when the ch
 
 | Version | Date | Change |
 |---|---|---|
+| [Alpha.23](ALPHA23.md) | 2026-12-23 | Fixes from the full review: labelled choices for screen readers, readable status bar icons, accurate history and notices |
 | [Alpha.22](ALPHA22.md) | 2026-12-23 | Official icon, with adaptive and themed versions |
 | [Alpha.21](ALPHA21.md) | 2026-12-11 | Read-only Access Sessions overview; shorter, unsaved client search |
 | [Alpha.20](ALPHA20.md) | 2026-12-11 | History capacity indicator and confirmed clearing while stopped |

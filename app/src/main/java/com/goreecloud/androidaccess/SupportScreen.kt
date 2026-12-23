@@ -6,12 +6,14 @@ import androidx.core.net.toUri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 private const val REPOSITORY = "https://github.com/GoreeCloud/android-access"
@@ -100,9 +102,12 @@ private val ReportKeyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
                         modifier = Modifier.fillMaxWidth(), label = { Text("Expected behavior (optional)") }, minLines = 2, keyboardOptions = ReportKeyboardOptions)
                     OutlinedTextField(value = draft.actual, onValueChange = { draft = draft.copy(actual = it.take(1600)) },
                         modifier = Modifier.fillMaxWidth(), label = { Text("Actual behavior") }, minLines = 2, keyboardOptions = ReportKeyboardOptions)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Checkbox(checked = draft.includeBuild, onCheckedChange = { draft = draft.copy(includeBuild = it) })
-                        Text("Include optional own-app build details")
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .toggleable(value = draft.includeBuild, role = Role.Checkbox,
+                            onValueChange = { draft = draft.copy(includeBuild = it) }),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Checkbox(checked = draft.includeBuild, onCheckedChange = null)
+                        Text("Include optional own-app build details", Modifier.padding(start = 12.dp))
                     }
                     Button({
                         val build = if (draft.includeBuild) readBuild() as? SelfDiagnostics.Available else null

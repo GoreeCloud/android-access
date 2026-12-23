@@ -1,9 +1,10 @@
-"""Read control state from a uiautomator hierarchy.
+"""Read control and window state from emulator dumps.
 
 Compose exposes a button and its text label as separate accessibility nodes. The
 label can report enabled="true" while the button around it is disabled, so the
 state of a control must be read from the label and everything that contains it.
 """
+import re
 
 
 def ancestry(root, node):
@@ -22,3 +23,18 @@ def effectively_enabled(root, node):
     """True only when the node and every node containing it are explicitly enabled."""
     chain = ancestry(root, node)
     return bool(chain) and all(item.get("enabled") == "true" for item in chain)
+
+
+def labelled_choice(root, label):
+    """True when a choice (radio button or checkbox) contains its label, so it can be announced."""
+    return any(item.get("checkable") == "true" for item in ancestry(root, label)[1:])
+
+
+def dark_status_icons(window_dump, activity):
+    """True when the activity asks for dark status bar icons, for use on a light background."""
+    blocks = re.split(r"(?m)^\s*Window #\d+ ", window_dump)
+    block = [b for b in blocks if re.match(r"Window\{[^}]*" + re.escape(activity) + r"\}", b)]
+    if len(block) != 1:
+        raise ValueError(f"Expected one window for the activity, found {len(block)}")
+    flags = re.search(r"\bapr=([^\n]*)", block[0])
+    return bool(flags) and "LIGHT_STATUS_BARS" in flags[1]

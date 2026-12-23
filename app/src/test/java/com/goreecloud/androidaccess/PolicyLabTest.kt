@@ -128,6 +128,12 @@ class PolicyLabTest {
     @Test fun clientAndScopeIsolation() { lab.start(); grant(a, cap, Duration.FIVE); assertFalse(lab.request(b, cap)); assertFalse(lab.request(a, Capability.DEVICE)); assertTrue(lab.request(a, cap)) }
     @Test fun exactExpiryBoundary() { lab.start(); grant(a, cap, Duration.FIVE); time += 299999; assertTrue(lab.request(a, cap)); time++; assertFalse(lab.request(a, cap)); assertTrue(lab.snapshot().grants.isEmpty()) }
     @Test fun stopRevokes() { lab.start(); grant(a, cap, Duration.FIVE); lab.stop(); lab.start(); assertFalse(lab.request(a, cap)) }
+    @Test fun stoppingWhenNotRunningRecordsNothing() {
+        val stopped = lab.snapshot(); lab.stop(); assertEquals(stopped, lab.snapshot())
+        lab.lockdown(); val locked = lab.snapshot(); lab.stop(); assertEquals(locked, lab.snapshot())
+        lab.reset(); lab.start(); lab.stop()
+        assertEquals("Simulation stopped; all demo grants revoked", lab.snapshot().events.first().message)
+    }
     @Test fun denyRevokes() { lab.start(); grant(a, cap, Duration.FIVE); lab.deny(a, cap); assertFalse(lab.request(a, cap)) }
     @Test fun revokeIsScoped() { lab.start(); grant(a, cap, Duration.FIVE); grant(b, cap, Duration.FIVE); lab.revoke(a, cap); assertFalse(lab.request(a, cap)); assertTrue(lab.request(b, cap)) }
     @Test fun lockdownIsLatched() { lab.start(); grant(a, cap, Duration.FIVE); lab.lockdown(); lab.stop(); assertFalse(lab.start()); assertFalse(grant(a, cap, Duration.FIVE)); assertFalse(lab.request(a, cap)); assertTrue(lab.reset()); assertEquals(LabMode.STOPPED, lab.snapshot().mode); lab.start(); assertFalse(lab.request(a, cap)) }

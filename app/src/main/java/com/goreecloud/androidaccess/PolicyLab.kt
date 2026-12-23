@@ -80,11 +80,13 @@ class PolicyLab(private val clock: () -> Long) {
         log(EventKind.LIFECYCLE, "Simulation started")
         return true
     }
+    /** Grants, reviews and results exist only while active, so there is nothing else to stop or record. */
     @Synchronized fun stop() {
+        if (mode != LabMode.ACTIVE) return
         grants.clear()
         review = null
         lastResult = null
-        if (mode != LabMode.LOCKED) mode = LabMode.STOPPED
+        mode = LabMode.STOPPED
         log(EventKind.LIFECYCLE, "Simulation stopped; all demo grants revoked")
     }
     @Synchronized fun lockdown() = lock(LockReason.USER)
