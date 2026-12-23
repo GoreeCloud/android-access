@@ -21,3 +21,6 @@ dependencyResolutionManagement {
 }
 rootProject.name = "AndroidAccess"
 include(":app")
+// Test-only apps for the disposable emulator. The app never depends on them.
+include(":helperlab")
+include(":helperlabother")
