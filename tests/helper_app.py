@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
@@ -26,6 +27,7 @@ PREFERENCES = """<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
     <string name="screenshot_mode">ALWAYS</string>
 </map>
 """
+SHADE = "com.android.systemui"
 RUNNING = "app_process /system/bin " + HELPER
 
 
@@ -76,14 +78,36 @@ class Person:
                 raise Refused(f"not on screen: {text}; shown: {[w for w in shown if not w.startswith('Code ')][:30]}")
             time.sleep(0.4)
 
-    def touch(self, node):
+    @staticmethod
+    def middle(node):
         left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
         require(left < right and top < bottom, "nothing to touch")
-        self.host.shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+        return (left + right) // 2, (top + bottom) // 2
+
+    def touch(self, node):
+        self.host.shell("input", "tap", *map(str, self.middle(node)))
 
     def tap(self, text, seconds=30):
         self.touch(self.see(text, seconds))
         time.sleep(0.6)
+
+    def open_notice(self):
+        """Pull down the notifications and open ours, which may be folded. Returns its Stop button."""
+        self.host.shell("cmd", "statusbar", "expand-notifications")
+        folded = False
+        for _ in range(12):
+            time.sleep(1)
+            nodes = [n for n in self.nodes() if n.get("package") == SHADE]
+            stop = self.look("Stop everything", nodes) if nodes else None
+            if stop is not None:
+                return stop
+            title = self.look("Helper running", nodes) if nodes else None
+            if title is not None and not folded:
+                # A slow, short drag on the notification unfolds it, as a finger does.
+                x, y = self.middle(title)
+                self.host.shell("input", "swipe", str(x), str(y), str(x), str(y + 500), "600")
+                folded = True
+        raise Refused("no Stop button in the notifications")
 
     def code(self):
         for _ in range(20):
@@ -214,8 +238,7 @@ class Flow:
 
         helper = self.allowed()
         self.until_notice(True)
-        host.shell("cmd", "statusbar", "expand-notifications")
-        person.tap("Stop everything")
+        person.touch(person.open_notice())
         host.shell("cmd", "statusbar", "collapse")
         self.ended(helper, "HELPER ended refused stopped")
         person.see("Nothing is running"); person.tap("Start again")
@@ -262,16 +285,16 @@ class Pictures(Flow):
     def __init__(self, host, folder):
         super().__init__(host)
         self.folder = folder
-        self.look = ""
+        self.name = ""
 
     def take(self, name):
         time.sleep(1.2)
         picture = subprocess.run([str(self.host.adb), "-s", SERIAL, "exec-out", "screencap", "-p"], capture_output=True, timeout=30, check=True).stdout
         require(picture.startswith(b"\x89PNG") and len(picture) < 1 << 24, "no picture")
-        (self.folder / f"{self.look}-{name}.png").write_bytes(picture)
+        (self.folder / f"{self.name}-{name}.png").write_bytes(picture)
 
     def prepare(self, look, dark, scale):
-        self.look = look
+        self.name = look
         host = self.host
         host.shell("am", "force-stop", APP)
         with tempfile.NamedTemporaryFile("w", suffix=".xml") as file:
@@ -286,6 +309,8 @@ class Pictures(Flow):
 
     def run(self):
         person = self.person
+        # Android's question would cover the screen after the first Allow.
+        self.host.shell("pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
         for look, dark, scale in (("dark", True, "1.0"), ("light", False, "1.0"), ("large", True, "2.0")):
             self.prepare(look, dark, scale)
             person.see("Connect your computer"); self.take("0-home")
@@ -297,7 +322,7 @@ class Pictures(Flow):
             person.see("Let your computer read three things?"); self.take("4-consent")
             person.tap("Allow"); person.see("Shell"); self.take("5-running")
             if look != "large":
-                self.host.shell("cmd", "statusbar", "expand-notifications"); self.take("6-notification")
+                person.open_notice(); self.take("6-notification")
                 self.host.shell("cmd", "statusbar", "collapse"); time.sleep(1)
             person.tap("Stop everything"); person.see("Nothing is running"); self.take("7-stopped")
             self.ended(helper, "HELPER ended refused stopped")
@@ -324,9 +349,20 @@ def main():
     host.apk = host.path_of(APP)
     try:
         host.add(args.other)
-        results = Flow(host).run()
         args.pictures.mkdir(parents=True)
-        Pictures(host, args.pictures).run()
+        pictures = Pictures(host, args.pictures)
+        results, problems = {}, []
+        # Pictures first: they help a person see what went wrong in the rest.
+        for part in (pictures, Flow(host)):
+            try:
+                results.update(part.run() or {})
+            except Refused as problem:
+                problems.append(str(problem))
+                print("FAILED", type(part).__name__, problem, file=sys.stderr, flush=True)
+                shown = [(n.get("package"), w) for n in part.person.nodes() for w in part.person.words(n) if not w.startswith("Code ")]
+                print("On screen:", shown[:60], file=sys.stderr, flush=True)
+                pictures.take("failed-" + type(part).__name__)
+        require(not problems, "; ".join(problems))
         host.shell("dumpsys", "battery", "reset")
         host.shell("rm", "-f", DUMP)
     finally:
