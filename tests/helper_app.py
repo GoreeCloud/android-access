@@ -45,8 +45,9 @@ class Person:
     def nodes(self):
         for _ in range(8):
             try:
+                self.host.shell("rm", "-f", DUMP)
                 self.host.shell("uiautomator", "dump", DUMP)
-                found = list(ET.fromstring(self.host.run(("-s", SERIAL, "exec-out", "cat", DUMP), 20, limit=1 << 20)).iter("node"))
+                found = list(ET.fromstring(self.host.run(("-s", SERIAL, "exec-out", "cat", DUMP), 20, limit=1 << 21)).iter("node"))
             except (Refused, ET.ParseError):
                 time.sleep(1)
                 continue
@@ -92,7 +93,10 @@ class Person:
         time.sleep(0.6)
 
     def open_notice(self):
-        """Pull down the notifications and open ours, which may be folded. Returns its Stop button."""
+        """Leave the app, pull down the notifications and open ours, which may be folded. Returns its Stop button."""
+        # Android's screen reader keeps answering for the app while its clock runs under the notifications.
+        self.host.shell("input", "keyevent", "KEYCODE_HOME")
+        time.sleep(2)
         self.host.shell("cmd", "statusbar", "expand-notifications")
         folded = False
         for _ in range(12):
@@ -241,6 +245,7 @@ class Flow:
         person.touch(person.open_notice())
         host.shell("cmd", "statusbar", "collapse")
         self.ended(helper, "HELPER ended refused stopped")
+        self.launch()
         person.see("Nothing is running"); person.tap("Start again")
         person.see("USB debugging"); person.tap("Not now")
         self.passed("stop_from_the_notification")
@@ -302,6 +307,7 @@ class Pictures(Flow):
             file.flush()
             os.chmod(file.name, 0o644)
             host.run(("-s", SERIAL, "push", file.name, DUMP), 30)
+        host.shell("run-as", APP, "mkdir", "-p", "shared_prefs")
         host.shell("run-as", APP, "cp", DUMP, "shared_prefs/appearance_and_guidance.xml")
         host.shell("settings", "put", "system", "font_scale", scale)
         self.plug(False)
@@ -323,7 +329,7 @@ class Pictures(Flow):
             person.tap("Allow"); person.see("Shell"); self.take("5-running")
             if look != "large":
                 person.open_notice(); self.take("6-notification")
-                self.host.shell("cmd", "statusbar", "collapse"); time.sleep(1)
+                self.host.shell("cmd", "statusbar", "collapse"); self.launch()
             person.tap("Stop everything"); person.see("Nothing is running"); self.take("7-stopped")
             self.ended(helper, "HELPER ended refused stopped")
             person.tap("Start again"); person.tap("Get my code"); person.code()
@@ -362,6 +368,7 @@ def main():
                 shown = [(n.get("package"), w) for n in part.person.nodes() for w in part.person.words(n) if not w.startswith("Code ")]
                 print("On screen:", shown[:60], file=sys.stderr, flush=True)
                 pictures.take("failed-" + type(part).__name__)
+                host.shell("cmd", "statusbar", "collapse")
         require(not problems, "; ".join(problems))
         host.shell("dumpsys", "battery", "reset")
         host.shell("rm", "-f", DUMP)

@@ -27,6 +27,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,6 +119,9 @@ private fun DrawScope.plug(color: Color, x: Float, tip: Float) {
 private fun DrawScope.cable(color: Color, from: Float, to: Float = size.height, x: Float = Lane.toPx()) =
     drawLine(color, Offset(x, from), Offset(x, to), 10.dp.toPx())
 
+/** True on a short phone, where drawings get smaller so the words and buttons still fit. */
+private val short: Boolean @Composable @ReadOnlyComposable get() = LocalConfiguration.current.screenHeightDp < 760
+
 @Composable private fun Wizard(colors: HelperColors, actions: @Composable RowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxSize(), color = colors.ground, contentColor = colors.text) {
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -157,7 +163,7 @@ private fun DrawScope.cable(color: Color, from: Float, to: Float = size.height, 
     Text(text, color = color, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp)
 
 @Composable private fun Stop(colors: HelperColors, title: String, value: String, done: Boolean, onClick: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 104.dp).drawBehind {
+    Row(Modifier.fillMaxWidth().heightIn(min = if (short) 68.dp else 104.dp).drawBehind {
         cable(colors.cable, 0f)
         val middle = Offset(Lane.toPx(), center.y)
         drawCircle(colors.cable, 19.dp.toPx(), middle)
@@ -184,7 +190,7 @@ private fun DrawScope.cable(color: Color, from: Float, to: Float = size.height, 
             else -> Filled(colors, "Open Settings", onSettings)
         }
     }) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 256.dp).drawBehind {
+        Box(Modifier.fillMaxWidth().heightIn(min = if (short) 232.dp else 256.dp).drawBehind {
             cable(colors.track, 164.dp.toPx())
             val tip = (164.dp + gap).toPx()
             cable(colors.cable, tip + 40.dp.toPx())
@@ -198,7 +204,7 @@ private fun DrawScope.cable(color: Color, from: Float, to: Float = size.height, 
         }
         Stop(colors, "USB debugging", if (setup.debugging) "On" else "Turn on", setup.debugging, if (setup.debugging) null else onSettings)
         Stop(colors, "USB cable", if (setup.cable) "Connected" else "Plug it in", setup.cable, null)
-        Box(Modifier.fillMaxWidth().height(20.dp).drawBehind { cable(colors.cable, 0f) })
+        Box(Modifier.fillMaxWidth().height(if (short) 8.dp else 20.dp).drawBehind { cable(colors.cable, 0f) })
         Computer(colors) {
             Text("Then run this on the computer", color = HelperColors.ScreenSoft, fontSize = 14.sp, lineHeight = 20.sp)
             Typed(COMMAND)
@@ -218,13 +224,13 @@ private fun DrawScope.cable(color: Color, from: Float, to: Float = size.height, 
 }
 
 @Composable private fun CodeText(code: String, size: Dp, color: Color, strike: Color?) {
-    val text = size.coerceAtMost(112.dp).asFixedText()
+    val text = size.coerceAtMost(if (short) 76.dp else 112.dp).asFixedText()
     val spoken = if (strike == null) "Code " + code.toList().joinToString(" ") else "The code no longer works"
     Column(Modifier.padding(top = 16.dp, bottom = 12.dp).clearAndSetSemantics { contentDescription = spoken }) {
         code.chunked(HelperGate.CODE_LENGTH / 2).forEach { part ->
             Text(part, Modifier.drawWithContent {
                 drawContent()
-                if (strike != null) drawLine(strike, Offset(-6.dp.toPx(), center.y), Offset(size.toPx() * 2.6f, center.y), 10.dp.toPx(), StrokeCap.Round)
+                if (strike != null) drawLine(strike, Offset(-6.dp.toPx(), center.y), Offset(text.toPx() * 2.5f, center.y), 10.dp.toPx(), StrokeCap.Round)
             }, color = color, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = text, lineHeight = text, maxLines = 1, softWrap = false)
         }
     }
@@ -252,7 +258,7 @@ private fun DrawScope.cable(color: Color, from: Float, to: Float = size.height, 
                     style = TextStyle(fontFeatureSettings = "tnum"))
             }
         }
-        Box(Modifier.fillMaxWidth().heightIn(min = 112.dp).drawBehind {
+        Box(Modifier.fillMaxWidth().heightIn(min = if (short) 76.dp else 112.dp).drawBehind {
             cable(colors.cable, 40.dp.toPx())
             val dash = 12.dp.toPx()
             drawLine(colors.onCable, Offset(Lane.toPx(), 56.dp.toPx()), Offset(Lane.toPx(), size.height), 4.dp.toPx(), StrokeCap.Round,
@@ -320,21 +326,21 @@ internal enum class HelperTime(val label: String, val millis: Long) {
         Outlined(colors, "Don't allow", onClick = onDeny)
         Filled(colors, "Allow", onAllow)
     }) {
-        Text("Step 3 of 3", Modifier.padding(top = 20.dp), color = colors.mint, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text("Step 3 of 3", Modifier.padding(top = if (short) 4.dp else 20.dp), color = colors.mint, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         Heading("Let your computer read three things?", Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite })
-        Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.padding(top = if (short) 20.dp else 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Readable(com.goreecloud.androidaccess.R.drawable.ic_helper_phone, "Android version", colors)
             Readable(com.goreecloud.androidaccess.R.drawable.ic_helper_user, "Active phone user", colors)
             Readable(com.goreecloud.androidaccess.R.drawable.ic_helper_key, "Its own access level", colors)
         }
-        Text("It can't touch", Modifier.padding(top = 32.dp, bottom = 14.dp), color = colors.soft, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Text("It can't touch", Modifier.padding(top = if (short) 20.dp else 32.dp, bottom = 14.dp), color = colors.soft, fontSize = 16.sp, fontWeight = FontWeight.Medium)
         Row(Modifier.fillMaxWidth()) {
             Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_settings, "Settings", colors)
             Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_apps, "Apps", colors)
             Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_files, "Files", colors)
             Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_messages, "Messages", colors)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = if (short) 20.dp else 32.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Stops by itself after", Modifier.weight(1f), color = colors.soft, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             Text(time.label, color = colors.cableText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
@@ -356,7 +362,7 @@ internal enum class HelperTime(val label: String, val millis: Long) {
     Column(Modifier.widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp, 20.dp, 24.dp, 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val side = minOf(maxWidth, 296.dp)
+            val side = minOf(maxWidth, if (short) 248.dp else 296.dp)
             Canvas(Modifier.size(side)) {
                 val thick = 12.dp.toPx(); val inset = 14.dp.toPx(); val box = Size(size.width - 2 * inset, size.height - 2 * inset)
                 val part = (status.leftMillis.toFloat() / status.lifetimeMillis.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -371,7 +377,7 @@ internal enum class HelperTime(val label: String, val millis: Long) {
                 Text("Helper running", Modifier.semantics { heading() }, color = colors.mint, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                 val clock = HelperWords.clock(status.leftMillis)
                 Text(clock, Modifier.clearAndSetSemantics { contentDescription = "Stops in " + HelperWords.length(status.leftMillis) },
-                    color = colors.text, fontSize = (if (clock.length > 5) 56.dp else 76.dp).asFixedText(), fontWeight = FontWeight.Bold,
+                    color = colors.text, fontSize = (side * if (clock.length > 5) .19f else .257f).asFixedText(), fontWeight = FontWeight.Bold,
                     style = TextStyle(fontFeatureSettings = "tnum"), maxLines = 1)
                 Text("Can only read", color = colors.soft, fontSize = 16.sp)
             }
@@ -394,8 +400,10 @@ internal enum class HelperTime(val label: String, val millis: Long) {
         Outlined(colors, "Start again", onClick = onAgain)
         Filled(colors, "Done", onDone)
     }) {
-        Box(Modifier.fillMaxWidth().height(400.dp).drawBehind {
+        val lift = if (short) 40.dp else 0.dp
+        Box(Modifier.fillMaxWidth().height(400.dp - lift).drawBehind {
             phone(colors.mint, colors.onMint, check = true)
+            translate(top = -lift.toPx()) {
             val u = 1.dp.toPx(); val w = size.width / 342f
             drawPath(Path().apply {
                 moveTo(98f * w, 290 * u)
@@ -404,6 +412,7 @@ internal enum class HelperTime(val label: String, val millis: Long) {
                 cubicTo(176f * w, 370 * u, 276f * w, 400 * u, 380f * w, 352 * u)
             }, colors.cable, style = Stroke(10 * u, cap = StrokeCap.Round))
             rotate(-26f, Offset(84f * w, 262 * u)) { plug(colors.cable, 84f * w, 212 * u); cable(colors.cable, 264 * u, 292 * u, 84f * w) }
+            }
         }) {
             Heading("Nothing is running", Modifier.padding(start = 120.dp, top = 44.dp).semantics { liveRegion = LiveRegionMode.Polite })
         }
@@ -428,7 +437,7 @@ internal enum class HelperTime(val label: String, val millis: Long) {
             Text(detail, Modifier.padding(top = 6.dp), fontSize = 18.sp, lineHeight = 26.sp)
             CodeText(code, size, colors.struck, colors.stop)
         }
-        Box(Modifier.fillMaxWidth().heightIn(min = 112.dp).drawBehind {
+        Box(Modifier.fillMaxWidth().heightIn(min = if (short) 76.dp else 112.dp).drawBehind {
             cable(colors.cable, 64.dp.toPx())
             plug(colors.cable, Lane.toPx(), 22.dp.toPx())
         }.padding(start = 96.dp), contentAlignment = Alignment.CenterStart) {
