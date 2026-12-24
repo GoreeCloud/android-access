@@ -11,7 +11,8 @@ android {
         versionName = "0-test-only"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    // The same helper code runs in the app and in the test lab.
+    sourceSets { getByName("main") { kotlin.srcDir("../helper-shared/src") } }
 }
 androidComponents { beforeVariants(selector().withBuildType("release")) { it.enable = false } }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
-dependencies { testImplementation("junit:junit:4.13.2") }

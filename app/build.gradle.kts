@@ -9,11 +9,13 @@ android {
         applicationId = "com.goreecloud.androidaccess"
         minSdk = 30
         targetSdk = 37
-        versionCode = 24
-        versionName = "0.1.0-alpha.24"
+        versionCode = 25
+        versionName = "0.1.0-alpha.25"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures { compose = true; buildConfig = true }
+    // The same helper code runs in the app and in the test lab.
+    sourceSets { getByName("main") { kotlin.srcDir("../helper-shared/src") } }
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 dependencies {

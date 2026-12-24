@@ -1,18 +1,23 @@
-"""Reject accidental addition of privileged or externally callable components to the lab."""
+"""Reject accidental addition of privileged or externally callable components. Every one allowed is listed exactly."""
 from pathlib import Path
 import xml.etree.ElementTree as ET
 root=ET.parse(Path("app/src/main/AndroidManifest.xml")).getroot()
 a="{http://schemas.android.com/apk/res/android}"
-assert not any(x.tag.startswith("uses-permission") for x in root), "Lab requests permissions"
+uses=[x.attrib for x in root if x.tag.startswith("uses-permission")]
+assert uses==[{a+"name":"android.permission.POST_NOTIFICATIONS"}], uses
 app=root.find("application")
 assert app is not None and app.attrib[a+"allowBackup"]=="false"
 assert app.attrib[a+"usesCleartextTraffic"]=="false"
-assert not any(app.findall(tag) for tag in ("provider","activity-alias"))
+assert not app.findall("activity-alias")
+providers=app.findall("provider")
+assert len(providers)==1 and len(providers[0])==0 and providers[0].attrib=={a+"name":".helper.HelperProvider",
+    a+"authorities":"com.goreecloud.androidaccess.helper",a+"exported":"true",a+"permission":"android.permission.DUMP"}
 services=app.findall("service")
 assert len(services)==1 and services[0].attrib=={a+"name":".InspectionService",a+"exported":"false"}
 assert len(services[0])==0
 receivers=app.findall("receiver")
-assert len(receivers)==1 and receivers[0].attrib[a+"name"]=="androidx.profileinstaller.ProfileInstallReceiver"
+assert len(receivers)==2 and len(receivers[1])==0 and receivers[1].attrib=={a+"name":".helper.StopReceiver",a+"exported":"false"}
+assert receivers[0].attrib[a+"name"]=="androidx.profileinstaller.ProfileInstallReceiver"
 assert receivers[0].attrib["{http://schemas.android.com/tools}node"]=="remove"
 activities=app.findall("activity")
 assert len(activities)==1 and activities[0].attrib[a+"name"]==".MainActivity"

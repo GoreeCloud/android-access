@@ -37,6 +37,13 @@ import com.goreecloud.ui.material3.GoreeDestination
 import com.goreecloud.ui.material3.GoreeFloatingNavigationBar
 import com.goreecloud.ui.material3.GoreeCloudExpressiveTheme
 import com.goreecloud.ui.material3.GoreeAccent
+import com.goreecloud.androidaccess.helper.HelperColors
+import com.goreecloud.androidaccess.helper.HelperFlow
+import com.goreecloud.androidaccess.helper.HelperSetup
+import com.goreecloud.androidaccess.helper.RunningContent
+import com.goreecloud.androidaccess.helper.StopEverything
+import com.goreecloud.androidaccess.helper.coversApp
+import com.goreecloud.androidaccess.helper.rememberHelperView
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
@@ -152,6 +159,18 @@ private enum class Page(val title: String) {
     var support by remember(foregroundEpoch) { mutableStateOf(false) }
     LaunchedEffect(resumed) { if (!resumed) { diagnostics = null; readiness = null; support = false } }
     fun refresh() { state = lab.snapshot() }
+    val helper = rememberHelperView()
+    var helperOpen by rememberSaveable { mutableStateOf(false) }
+    var helperSetup by remember { mutableStateOf(HelperSetup.read(context)) }
+    val helperColors = if (dark) HelperColors.Dark else HelperColors.Light
+    LaunchedEffect(helper, resumed) {
+        var turn = 0
+        while (resumed) {
+            helper.refresh()
+            if (turn++ % 4 == 0) helperSetup = HelperSetup.read(context)
+            delay(250)
+        }
+    }
     LaunchedEffect(dark) { matchSystemBars(dark) }
     LaunchedEffect(lab, resumed) { refresh(); while (resumed) { delay(500); refresh() } }
     GoreeCloudExpressiveTheme(darkTheme = dark, accent = accent,
@@ -167,7 +186,10 @@ private enum class Page(val title: String) {
                     page = Page.HOME
                 }
             })
+        } else if (coversApp(helper, helperOpen)) {
+            HelperFlow(helper, helperSetup, helperColors, onOpen = { helperOpen = true }, onClose = { helperOpen = false; page = Page.HOME })
         } else {
+        val helperHome = helper.running && page == Page.HOME
         BoxWithConstraints(Modifier.fillMaxSize()) {
         val expanded = maxWidth >= 600.dp
         Row(Modifier.fillMaxSize()) {
@@ -175,7 +197,9 @@ private enum class Page(val title: String) {
             Spacer(Modifier.height(16.dp))
             Page.entries.forEach { p -> NavigationRailItem(selected = page == p, onClick = { page = p }, icon = { PageIcon(p) }, label = { Text(p.title) }) }
         }
-        Scaffold(modifier = Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.background, bottomBar = {
+        Scaffold(modifier = Modifier.weight(1f), containerColor = if (helperHome) helperColors.ground else MaterialTheme.colorScheme.background, bottomBar = {
+            Column {
+            if (helper.running && !helperHome) StopEverything(helperColors, Modifier.padding(horizontal = 16.dp), large = false) { helper.stop() }
             if (!expanded) {
             GoreeFloatingNavigationBar(
                 destinations = Page.entries.map { p ->
@@ -185,18 +209,20 @@ private enum class Page(val title: String) {
                 onDestinationSelected = { id -> page = Page.valueOf(id) }
             )
             }
+            }
         }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            key(page) {
+            if (helperHome) RunningContent(helperColors, helper.status) { helper.stop() } else key(page) {
             Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 20.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Text("Android Access", style = MaterialTheme.typography.headlineSmall)
                 Text("LOCAL POLICY LAB · ${BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                Text("Simulation only. No ADB, root or system changes.",
+                Text("The demo uses made-up apps. Only your own computer can read real details, and only when you allow it.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 when (page) {
                     Page.HOME -> {
+                        Button({ helperOpen = true }, Modifier.fillMaxWidth()) { Text("Connect your computer") }
                         Panel {
                             Text(if (state.mode == LabMode.ACTIVE) "Simulation active" else if (state.mode == LabMode.LOCKED && state.lockReason == LockReason.COLD_START) "Recovery required" else if (state.mode == LabMode.LOCKED) "Lockdown enabled" else "Ready to explore",
                                 style = MaterialTheme.typography.headlineSmall)
@@ -384,8 +410,9 @@ private enum class Page(val title: String) {
                             Text("Local inspection service: " + inspection.state.name.lowercase())
                             if (inspection.state == InspectionConnection.State.UNAVAILABLE) TextButton({ inspection.connect() }) { Text("Retry local connection") }
                             Text("Network: not requested")
-                            Text("System privilege: not requested")
-                            Text("Real activation: not implemented")
+                            Text("System privilege: only through the computer helper")
+                            Text("Computer helper: " + if (helper.running) "running, read only" else "not running")
+                            Text("Starting without a computer: not available")
                             Text("Recovery gate: " + if (state.mode == LabMode.LOCKED) "locked" else "cleared for this process")
                             Text("Active grants: ${state.grants.size} · Pending reviews: ${if (state.review == null) 0 else 1}")
                             Text("Security events: ${state.events.count { it.kind == EventKind.SECURITY || it.kind == EventKind.DENIED }}")
@@ -443,7 +470,7 @@ private enum class Page(val title: String) {
                             Text("Appearance, screenshot choices and setup completion are stored only on this device.",
                                 style = MaterialTheme.typography.bodySmall)
                             Text("Demo grants and pending reviews are revoked when the app pauses. Lockdown survives screen recreation. Every fresh process requires recovery before starting. No grants or event history are persisted.")
-                            Text("No accounts, telemetry, cloud sync or privileged access.")
+                            Text("No accounts, telemetry or cloud sync. The computer helper only reads, and stops when you say so.")
                             OutlinedButton({ lab.stop(); refresh(); setupStep = 0; showSetup = true }, Modifier.fillMaxWidth()) { Text("Revisit setup guide") }
                         }
                         Panel { ScreenPrivacyChoices(screenPrivacy, Build.VERSION.SDK_INT >= 33, changeScreenPrivacy) }
@@ -461,7 +488,7 @@ private enum class Page(val title: String) {
                 AlertDialog(onDismissRequest = { readiness = null },
                     title = { Text("Activation readiness") },
                     text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Read-only assessment. No activation is available in this build.")
+                        Text("Read-only check for starting without a computer, which is not available yet. To use a computer, choose Connect your computer on Home.")
                         Text("Android API: ${info.api}")
                         Text("Debugging restriction: " + when (info.debuggingRestricted) {
                             Observation.YES -> "reported by Android"
@@ -563,12 +590,12 @@ private enum class Page(val title: String) {
             Text("Step ${step + 1} of 2", style = MaterialTheme.typography.labelMedium)
             if (step == 0) {
                 Text("Your access. Your control.", style = MaterialTheme.typography.headlineLarge)
-                Text("Explore a local policy lab without changing your device.", style = MaterialTheme.typography.bodyLarge)
-                Text("Simulation only. No ADB, root or system changes.")
+                Text("See and control what gets access to your phone.", style = MaterialTheme.typography.bodyLarge)
+                Text("Try a demo with made-up apps, or let your own computer read three real details over USB.")
                 Text("No account or network connection is required.")
             } else {
                 Text("Explore safely", style = MaterialTheme.typography.headlineLarge)
-                Text("Home: confirm recovery, then start a simulation.")
+                Text("Home: connect your computer, or confirm recovery and start a simulation.")
                 Text("Apps: review a fictional capability and try a single read.")
                 Text("Tools: inspect Android Access's own installed build.")
                 Text("Pausing the app revokes demo grants. You can revisit this guide in Settings.")

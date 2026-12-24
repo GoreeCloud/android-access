@@ -8,7 +8,7 @@ pkg = "com.goreecloud.androidaccess"
 assert root.get("package") == pkg
 own = pkg + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 uses = [x.get(a+"name") for x in root if x.tag.startswith("uses-permission")]
-assert uses == [own], uses
+assert sorted(uses) == sorted(["android.permission.POST_NOTIFICATIONS", own]), uses
 declared = root.findall("permission")
 assert len(declared)==1 and declared[0].get(a+"name")==own
 assert declared[0].get(a+"protectionLevel") in ("0x2","signature")
@@ -17,7 +17,10 @@ app = root.find("application")
 assert app is not None
 assert app.get(a+"allowBackup") == "false" and app.get(a+"usesCleartextTraffic") == "false"
 assert app.get(a+"fullBackupContent") and app.get(a+"dataExtractionRules")
-assert not any(app.findall(tag) for tag in ("receiver","activity-alias"))
+assert not any(app.findall(tag) for tag in ("activity-alias",))
+receivers=app.findall("receiver")
+assert len(receivers)==1 and receivers[0].attrib=={a+"name":pkg+".helper.StopReceiver",a+"exported":"false"}, [x.attrib for x in receivers]
+assert len(receivers[0])==0
 services=app.findall("service")
 assert len(services)==1 and services[0].attrib=={a+"name":pkg+".InspectionService",a+"exported":"false"}, [x.attrib for x in services]
 assert len(services[0])==0
@@ -29,7 +32,11 @@ assert len(filters)==1
 assert [x.get(a+"name") for x in filters[0].findall("action")]==["android.intent.action.MAIN"]
 assert [x.get(a+"name") for x in filters[0].findall("category")]==["android.intent.category.LAUNCHER"]
 providers=app.findall("provider")
-assert len(providers)==1 and providers[0].get(a+"name")=="androidx.startup.InitializationProvider"
-assert providers[0].get(a+"exported")=="false"
-assert providers[0].get(a+"authorities")==pkg+".androidx-startup"
-print("Packaged APK contract passed: launcher only exported, one internal inspection service, internal startup provider, signature-scoped permission")
+assert len(providers)==2
+named={x.get(a+"name"):x for x in providers}
+startup=named["androidx.startup.InitializationProvider"]
+assert startup.get(a+"exported")=="false" and startup.get(a+"authorities")==pkg+".androidx-startup"
+helper=named[pkg+".helper.HelperProvider"]
+assert helper.attrib=={a+"name":pkg+".helper.HelperProvider",a+"authorities":pkg+".helper",a+"exported":"true",a+"permission":"android.permission.DUMP"}, helper.attrib
+assert len(helper)==0
+print("Packaged APK contract passed: launcher and DUMP-protected helper provider exported, everything else internal, notification permission only")

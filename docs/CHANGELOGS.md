@@ -4,6 +4,8 @@ Development previews only. Nothing here has been released. Dates are when the ch
 
 ## Unreleased
 
+- 2026-12-24: The emulator test uses the real helper as a person would, and keeps pictures of its screens for one day.
+- 2026-12-24: The helper code moved to `helper-shared`, which the app and the test app both build.
 - 2026-12-23: Added a separate, test-only [helper prototype](HELPER-PROTOTYPE.md) for the emulator. It is not part of the app.
 - 2026-12-23: Added a [host transport check](HOST-TRANSPORT.md) for the emulator test. It is test code only; the app still has no ADB access.
 - 2026-12-23: The emulator test reads a control's state from the button and its containers, not only from its label. It also checks that clearing history does nothing while the simulation runs.
@@ -15,6 +17,7 @@ Development previews only. Nothing here has been released. Dates are when the ch
 
 | Version | Date | Change |
 |---|---|---|
+| [Alpha.25](ALPHA25.md) | 2026-12-24 | Connect a computer by USB to start a read-only helper, with consent, a time limit and Stop everything |
 | [Alpha.24](ALPHA24.md) | 2026-12-23 | Screenshot choices in Settings; screenshots start blocked |
 | [Alpha.23](ALPHA23.md) | 2026-12-23 | Fixes from the full review: labelled choices for screen readers, readable status bar icons, accurate history and notices |
 | [Alpha.22](ALPHA22.md) | 2026-12-23 | Official icon, with adaptive and themed versions |

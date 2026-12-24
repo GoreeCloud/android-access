@@ -4,7 +4,7 @@ Nothing on this page is implemented. Each item needs its own security review and
 
 | Priority | Feature | Intended behavior | Must be true first |
 |---|---|---|---|
-| 1 | Activation | User-approved wireless debugging on Android 11 and later, with optional USB setup | The app recognises its helper through Android, not through the ADB connection; see the [helper prototype](HELPER-PROTOTYPE.md) |
+| 1 | Activation without a computer | User-approved wireless debugging on Android 11 and later. Starting by USB is in [Alpha.25](ALPHA25.md) | The app recognises its helper through Android, not through the ADB connection; see the [helper prototype](HELPER-PROTOTYPE.md) |
 | 1 | Access Guard | Deny by default, per app and per capability, checking signing identity and Android profile | Real caller identity is verified and denial tests pass |
 | 1 | Access Verify | Fingerprint, face or screen lock for sensitive approvals | Access Guard |
 | 2 | Real Access Sessions | One operation, 5, 15, 30 or 60 minutes, or until lock or service stop. A remembered choice never means unlimited access | Expiry is enforced outside the app's own screen |
