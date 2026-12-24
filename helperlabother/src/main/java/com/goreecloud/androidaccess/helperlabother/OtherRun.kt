@@ -1,5 +1,6 @@
 package com.goreecloud.androidaccess.helperlabother
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.Instrumentation
 import android.net.Uri
@@ -34,13 +35,14 @@ class OtherRun : Instrumentation() {
 
     /** `uiautomator dump` waits for a still screen, and a notification that counts down never is. This does not wait. */
     private fun pressInNotifications(text: String): String {
+        uiAutomation.serviceInfo = uiAutomation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
         val until = SystemClock.uptimeMillis() + 15_000
         while (SystemClock.uptimeMillis() < until) {
-            val button = uiAutomation.rootInActiveWindow?.takeIf { it.packageName == "com.android.systemui" }
-                ?.findAccessibilityNodeInfosByText(text)?.firstOrNull { it.isVisibleToUser && it.isClickable }
+            val button = uiAutomation.windows.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }
+                .flatMap { it.findAccessibilityNodeInfosByText(text) }.firstOrNull { it.isClickable }
             if (button != null) return if (button.performAction(AccessibilityNodeInfo.ACTION_CLICK)) "pressed" else "press failed"
             SystemClock.sleep(300)
         }
-        return "not found"
+        return "not found in " + uiAutomation.windows.map { it.root?.packageName }
     }
 }

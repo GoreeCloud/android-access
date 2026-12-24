@@ -359,8 +359,12 @@ internal enum class HelperTime(val label: String, val millis: Long) {
 
 /** Takes the place of Home while the helper runs. */
 @Composable internal fun RunningContent(colors: HelperColors, status: HelperStatus, onStop: () -> Unit) {
-    Column(Modifier.widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp, 20.dp, 24.dp, 16.dp),
+    // Large words do not fit inside the ring, so they go around it.
+    val around = LocalDensity.current.fontScale > 1.3f
+    Column(Modifier.widthIn(max = 440.dp).fillMaxSize()) {
+    Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp, 20.dp, 24.dp, 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
+        if (around) RunningTitle(colors)
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val side = minOf(maxWidth, if (short) 248.dp else 296.dp)
             Canvas(Modifier.size(side)) {
@@ -374,15 +378,16 @@ internal enum class HelperTime(val label: String, val millis: Long) {
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Helper running", Modifier.semantics { heading() }, color = colors.mint, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                if (!around) RunningTitle(colors)
                 val clock = HelperWords.clock(status.leftMillis)
                 Text(clock, Modifier.clearAndSetSemantics { contentDescription = "Stops in " + HelperWords.length(status.leftMillis) },
                     color = colors.text, fontSize = (side * if (clock.length > 5) .19f else .257f).asFixedText(), fontWeight = FontWeight.Bold,
                     style = TextStyle(fontFeatureSettings = "tnum"), maxLines = 1)
-                Text("Can only read", color = colors.soft, fontSize = 16.sp)
+                if (!around) RunningLimit(colors)
             }
         }
-        Column(Modifier.padding(top = 24.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (around) RunningLimit(colors)
+        Column(Modifier.padding(top = 24.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             HelperOperation.entries.forEach { operation ->
                 val answer = status.answers.find { it.operation == operation }
                 Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
@@ -391,9 +396,16 @@ internal enum class HelperTime(val label: String, val millis: Long) {
                 }
             }
         }
-        StopEverything(colors, onStop = onStop)
+    }
+    // Outside the scrolling part, so it is always in reach.
+    StopEverything(colors, Modifier.padding(24.dp, 8.dp, 24.dp, 16.dp), onStop = onStop)
     }
 }
+
+@Composable private fun RunningTitle(colors: HelperColors) =
+    Text("Helper running", Modifier.semantics { heading() }, color = colors.mint, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium)
+
+@Composable private fun RunningLimit(colors: HelperColors) = Text("Can only read", color = colors.soft, fontSize = 16.sp)
 
 @Composable internal fun StoppedScreen(colors: HelperColors, end: HelperEnd, debugging: Boolean, onSettings: () -> Unit, onAgain: () -> Unit, onDone: () -> Unit) {
     Wizard(colors, {
