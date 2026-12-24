@@ -31,7 +31,7 @@ class PolicyLabTest {
         assertEquals(DenialReason.NO_GRANT,(lab.read(a,cap) as DemoResult.Denied).reason)
         grant(b,Capability.DEVICE,Duration.FIVE)
         val device=lab.read(b,Capability.DEVICE) as DemoResult.Allowed
-        assertEquals(DemoPayload.Device("Fictional test device",36),device.payload)
+        assertEquals(DemoPayload.Device("Made-up phone",36),device.payload)
         assertFalse(device.consumed)
     }
     @Test fun resultClearedOnPauseAndLockdown() {
@@ -132,7 +132,7 @@ class PolicyLabTest {
         val stopped = lab.snapshot(); lab.stop(); assertEquals(stopped, lab.snapshot())
         lab.lockdown(); val locked = lab.snapshot(); lab.stop(); assertEquals(locked, lab.snapshot())
         lab.reset(); lab.start(); lab.stop()
-        assertEquals("Simulation stopped; all demo grants revoked", lab.snapshot().events.first().message)
+        assertEquals("Practice stopped", lab.snapshot().events.first().message)
     }
     @Test fun denyRevokes() { lab.start(); grant(a, cap, Duration.FIVE); lab.deny(a, cap); assertFalse(lab.request(a, cap)) }
     @Test fun revokeIsScoped() { lab.start(); grant(a, cap, Duration.FIVE); grant(b, cap, Duration.FIVE); lab.revoke(a, cap); assertFalse(lab.request(a, cap)); assertTrue(lab.request(b, cap)) }
@@ -148,7 +148,7 @@ class PolicyLabTest {
         assertEquals(1, after.events.size)
         assertEquals(before.events.first().sequence + 1, after.events.single().sequence)
         assertEquals(EventKind.LIFECYCLE, after.events.single().kind)
-        assertEquals("Demo history cleared (${before.events.size} prior events)", after.events.single().message)
+        assertEquals("You cleared ${before.events.size} earlier entries", after.events.single().message)
         assertEquals(before.copy(events = after.events), after)
     }
 

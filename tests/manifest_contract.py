@@ -16,7 +16,11 @@ services=app.findall("service")
 assert len(services)==1 and services[0].attrib=={a+"name":".InspectionService",a+"exported":"false"}
 assert len(services[0])==0
 receivers=app.findall("receiver")
-assert len(receivers)==2 and len(receivers[1])==0 and receivers[1].attrib=={a+"name":".helper.StopReceiver",a+"exported":"false"}
+assert len(receivers)==3 and len(receivers[1])==0 and receivers[1].attrib=={a+"name":".helper.StopReceiver",a+"exported":"false"}
+widget=receivers[2]
+assert widget.attrib=={a+"name":".helper.AccessWidget",a+"exported":"false",a+"label":"@string/widget_name"}
+assert [(x.tag,[y.attrib for y in x] or x.attrib) for x in widget]==[("intent-filter",[{a+"name":"android.appwidget.action.APPWIDGET_UPDATE"}]),
+    ("meta-data",{a+"name":"android.appwidget.provider",a+"resource":"@xml/access_widget"})]
 assert receivers[0].attrib[a+"name"]=="androidx.profileinstaller.ProfileInstallReceiver"
 assert receivers[0].attrib["{http://schemas.android.com/tools}node"]=="remove"
 activities=app.findall("activity")

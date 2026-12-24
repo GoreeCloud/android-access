@@ -1,0 +1,18 @@
+<resources>
+    <string name="widget_name">Who has access</string>
+    <string name="widget_about">See if your computer can reach in, and stop it with one tap.</string>
+    <string name="widget_nothing">Nothing has access</string>
+    <string name="widget_waiting">Your computer is waiting</string>
+    <string name="widget_is_waiting">It is waiting</string>
+    <string name="widget_running">Helper running</string>
+    <string name="widget_read_only">It can only read</string>
+    <string name="widget_not_set_up">Not set up yet</string>
+    <string name="widget_answer">Answer in the app</string>
+    <string name="widget_answer_short">Answer</string>
+    <string name="widget_stop">Stop everything</string>
+    <string name="widget_stop_short">Stop</string>
+    <string name="widget_open">Open Android Access</string>
+    <string name="widget_open_short">Open</string>
+    <string name="widget_left">left</string>
+    <string name="widget_sample_time" translatable="false">9:41</string>
+</resources>

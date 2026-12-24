@@ -1,0 +1,27 @@
+package com.goreecloud.androidaccess.helper
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AccessWidgetTest {
+    @Test fun realAccessIsNeverHidden() {
+        for (setUp in listOf(true, false)) {
+            assertEquals(WidgetState.RUNNING, widgetState(setUp, HelperPhase.RUNNING))
+            assertEquals(WidgetState.WAITING, widgetState(setUp, HelperPhase.WAITING))
+        }
+    }
+
+    @Test fun aCodeOnTheScreenIsNotAccess() {
+        assertEquals(WidgetState.NOTHING, widgetState(true, HelperPhase.OFFERED))
+        assertEquals(WidgetState.NOTHING, widgetState(true, HelperPhase.IDLE))
+        assertEquals(WidgetState.NOT_SET_UP, widgetState(false, HelperPhase.IDLE))
+    }
+
+    @Test fun theLargestSizeThatFitsIsUsed() {
+        assertEquals(WidgetSize.WIDE, widgetSize(342, 164))
+        assertEquals(WidgetSize.SMALL, widgetSize(164, 164))
+        assertEquals(WidgetSize.SLIM, widgetSize(342, 76))
+        assertEquals(WidgetSize.TINY, widgetSize(120, 60))
+        assertEquals(WidgetSize.TINY, widgetSize(0, 0))
+    }
+}

@@ -27,6 +27,8 @@ PREFERENCES = """<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
     <string name="screenshot_mode">ALWAYS</string>
 </map>
 """
+# In dp, the middle of Stop everything on the wide widget. WidgetWall puts that widget at 24, 60.
+WIDGET_STOP = (239, 185)
 RUNNING = "app_process /system/bin " + HELPER
 
 
@@ -166,7 +168,7 @@ class Flow:
             host.shell(*command)
         self.plug(False)
         self.launch()
-        person.tap("Continue setup"); person.tap("Finish setup")
+        person.tap("Continue"); person.tap("Continue"); person.tap("Skip")
 
         person.tap("Connect your computer")
         person.see("USB debugging"); person.see("Plug it in")
@@ -222,7 +224,7 @@ class Flow:
         require(host.running(RUNNING) and self.notice(), "session did not survive in the background")
         self.launch()
         person.see("Helper running")
-        person.tap("Settings"); person.see("Preferences"); person.tap("Stop everything")
+        person.tap("Settings"); person.see("Look"); person.tap("Stop everything")
         self.ended(helper, "HELPER ended refused stopped")
         person.see("Nothing is running")
         self.until_notice(False)
@@ -240,6 +242,21 @@ class Flow:
         person.see("Nothing is running"); person.tap("Start again")
         person.see("USB debugging"); person.tap("Not now")
         self.passed("stop_from_the_notification")
+
+        host.shell("appwidget", "grantbind", "--package", OTHER, "--user", "0")
+        helper = self.allowed()
+        require("Status: ok" in host.shell("am", "start", "-W", "-n", OTHER + "/.WidgetWall", seconds=60), "no widget host")
+        time.sleep(3)
+        # Its clock never stands still, so its button cannot be looked up. The host puts it at a known place.
+        dots = int(re.findall(r"\d+", host.shell("wm", "density"))[-1]) / 160
+        host.shell("input", "tap", str(round(WIDGET_STOP[0] * dots)), str(round(WIDGET_STOP[1] * dots)))
+        self.ended(helper, "HELPER ended refused stopped")
+        person.see("Nothing has access")  # The widget itself says so.
+        host.shell("am", "force-stop", OTHER)
+        self.until_notice(False)
+        self.launch()
+        person.see("Nothing is running"); person.tap("Done")
+        self.passed("stop_from_the_widget")
 
         helper = self.allowed()
         self.plug(False)
@@ -304,12 +321,51 @@ class Pictures(Flow):
         self.plug(False)
         self.launch()
 
+    def pages(self, look):
+        """Every page outside the helper."""
+        person = self.person
+        def back(): self.host.shell("input", "keyevent", "KEYCODE_BACK"); time.sleep(0.6)
+        def down(times=1):
+            for _ in range(times): self.host.shell("input", "swipe", "540", "1300", "540", "500", "300")
+            time.sleep(0.6)
+        person.see("Nothing has access"); self.take("a-home")
+        person.tap("Apps"); person.see("Start practice"); self.take("b-apps-start")
+        person.tap("Activity"); person.see("Nothing has happened yet"); self.take("c-activity-empty")
+        person.tap("Apps"); person.tap("Start practice")
+        person.tap("Ask: Made-up shop, Phone details"); person.see("Allow"); self.take("d-ask")
+        person.tap("5 minutes" if look != "large" else "One read"); person.tap("Allow")
+        person.see("Read: Made-up shop, Phone details"); self.take("e-practice")
+        person.tap("Read: Made-up shop, Phone details"); person.tap("Home"); person.see("Nothing has access"); self.take("f-home-practice")
+        person.tap("Activity"); person.see("Activity"); self.take("g-activity")
+        person.tap("Apps"); person.tap("Lock"); person.see("Locked"); self.take("h-locked"); person.tap("Unlock")
+        person.tap("Tools"); person.see("All good"); self.take("i-tools")
+        if look == "large": down()
+        person.tap("Start without a computer"); person.see("Not possible yet"); self.take("j-without-computer"); person.tap("Back")
+        person.tap("Settings"); person.see("Look"); self.take("k-settings"); down(3); self.take("l-settings-end")
+        person.tap("See the setup guide again")
+        for step in "123":
+            person.see(f"Step {step} of 3"); self.take(f"m-setup-{step}")
+            person.tap("Continue" if step != "3" else "Skip")
+        person.tap("Settings"); person.see("Look"); down(3); person.tap("Support"); person.see("Report a bug"); self.take("n-support")
+        person.tap("Report a bug"); person.see("In a few words"); self.take("o-report"); back(); person.see("Report a security problem")
+        person.tap("Back"); person.tap("Home")
+
+    def widget(self, name):
+        """The widget in every size, in a test-only app that stands in for the home screen."""
+        require("Status: ok" in self.host.shell("am", "start", "-W", "-n", OTHER + "/.WidgetWall", seconds=60), "no widget host")
+        time.sleep(2); self.take(name)
+        self.host.shell("am", "force-stop", OTHER)
+        self.launch()
+
     def run(self):
         person = self.person
         # Android's question would cover the screen after the first Allow.
         self.host.shell("pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
+        self.host.shell("appwidget", "grantbind", "--package", OTHER, "--user", "0")
         for look, dark, scale in (("dark", True, "1.0"), ("light", False, "1.0"), ("large", True, "2.0")):
             self.prepare(look, dark, scale)
+            self.pages(look)
+            self.widget("widget-nothing")
             person.see("Connect your computer"); self.take("0-home")
             person.tap("Connect your computer"); person.see("USB debugging"); self.take("1-connect")
             self.plug(True)
@@ -317,8 +373,10 @@ class Pictures(Flow):
             person.tap("Get my code"); code = person.code(); self.take("3-code")
             helper = self.host.start(code)
             person.see("Let your computer read three things?"); self.take("4-consent")
+            self.widget("widget-asking")
             person.tap("Allow"); person.see("Stop everything")
             time.sleep(4); self.take("5-running")  # Large words can push the last answer below the edge.
+            self.widget("widget-running")
             if look != "large":
                 person.open_notices(); self.take("6-notification")
                 self.host.shell("cmd", "statusbar", "collapse"); self.launch()

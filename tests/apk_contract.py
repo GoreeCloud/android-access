@@ -19,8 +19,12 @@ assert app.get(a+"allowBackup") == "false" and app.get(a+"usesCleartextTraffic")
 assert app.get(a+"fullBackupContent") and app.get(a+"dataExtractionRules")
 assert not any(app.findall(tag) for tag in ("activity-alias",))
 receivers=app.findall("receiver")
-assert len(receivers)==1 and receivers[0].attrib=={a+"name":pkg+".helper.StopReceiver",a+"exported":"false"}, [x.attrib for x in receivers]
+assert len(receivers)==2 and receivers[0].attrib=={a+"name":pkg+".helper.StopReceiver",a+"exported":"false"}, [x.attrib for x in receivers]
 assert len(receivers[0])==0
+widget=receivers[1]
+assert widget.get(a+"name")==pkg+".helper.AccessWidget" and widget.get(a+"exported")=="false" and widget.get(a+"permission") is None, widget.attrib
+assert [y.get(a+"name") for x in widget.findall("intent-filter") for y in x]==["android.appwidget.action.APPWIDGET_UPDATE"]
+assert [x.get(a+"name") for x in widget.findall("meta-data")]==["android.appwidget.provider"] and len(widget)==2
 services=app.findall("service")
 assert len(services)==1 and services[0].attrib=={a+"name":pkg+".InspectionService",a+"exported":"false"}, [x.attrib for x in services]
 assert len(services[0])==0

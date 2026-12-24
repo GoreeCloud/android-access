@@ -52,7 +52,8 @@ import androidx.compose.ui.platform.LocalContext
 }
 
 /** True while a full helper screen covers the app. */
-internal fun coversApp(view: HelperView, open: Boolean) = view.ending != null || (open && !view.running)
+internal fun coversApp(view: HelperView, open: Boolean) =
+    view.ending != null || view.status.phase == HelperPhase.WAITING || (open && !view.running)
 
 @Composable internal fun HelperFlow(view: HelperView, setup: HelperSetup, colors: HelperColors, onOpen: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current

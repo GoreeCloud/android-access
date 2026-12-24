@@ -2,13 +2,10 @@ package com.goreecloud.androidaccess
 
 /** Read-only projections of the existing bounded fictional event snapshot. */
 internal enum class TimelineFilter(val label: String, private val kinds: Set<EventKind>) {
-    ALL("All events", EventKind.entries.toSet()),
-    ATTENTION("Denials and security", setOf(EventKind.DENIED, EventKind.SECURITY)),
-    LIFECYCLE("Lifecycle", setOf(EventKind.LIFECYCLE)),
-    CONSENT("Consent", setOf(EventKind.CONSENT)),
-    ALLOWED("Allowed", setOf(EventKind.ALLOWED)),
-    DENIED("Denied", setOf(EventKind.DENIED)),
-    SECURITY("Security", setOf(EventKind.SECURITY));
+    ALL("All", EventKind.entries.toSet()),
+    ALLOWED("Allowed", setOf(EventKind.GRANTED, EventKind.ALLOWED)),
+    REFUSED("Refused", setOf(EventKind.DENIED)),
+    PRACTICE("Practice", setOf(EventKind.LIFECYCLE, EventKind.CONSENT, EventKind.SECURITY));
 
     fun includes(event: Event): Boolean = event.kind in kinds
 }

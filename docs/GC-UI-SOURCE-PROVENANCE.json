@@ -1,6 +1,6 @@
 {
   "repository": "GoreeCloud/gc-ui",
-  "revision": "3e7b713f0dd8d0308dfaaae91b724f976db319d3",
+  "revision": "d6ca09c855f31fb0e71d7dcd8c445db5740a9b3c",
   "files": [
     {
       "source": "LICENSE",
@@ -10,15 +10,51 @@
     },
     {
       "source": "android/material3-expressive/gc-ui-compose/src/main/java/com/goreecloud/ui/material3/GeneratedGoreePalettes.kt",
-      "git_blob": "b6a1e120da8af0403e0af99eb46a87b1a59da1f4",
-      "sha256": "597796d5d63c2ec423bafe68a1dc7a2e9c6fdc2e139b327be8f57ee136be4a86",
-      "bytes": 9065
+      "git_blob": "67e01799c86eab6fa7aac478dc572ee89bac08d0",
+      "sha256": "37a80c8c96a26d495a404e368f91a98f12411fd88034570404c542324d25d5bf",
+      "bytes": 9198
     },
     {
       "source": "android/material3-expressive/gc-ui-compose/src/main/java/com/goreecloud/ui/material3/GoreeCloudExpressiveTheme.kt",
-      "git_blob": "60afbcf66a1589d09f958a7384195566216b1e6e",
-      "sha256": "37296da1d7e5a5ae44ced25bf26c1fec006fe1d39db30729f8b0e39063053d9a",
-      "bytes": 4361
+      "git_blob": "4a5925890bcae8a337c027be0fd5bf8f9df8afc4",
+      "sha256": "13400db878d0cc92aa8886d5508f58b95235385212bccdb02701cae07ac80833",
+      "bytes": 7342
+    },
+    {
+      "source": "android/material3-expressive/gc-ui-compose/src/main/java/com/goreecloud/ui/material3/GoreeCustomColors.kt",
+      "git_blob": "ce6c4b0c88a3d6ea72ad3fdea9b29452f26655f5",
+      "sha256": "d74fb5feb05a40d02a7c6479065bd0737e8ebf37988f96c9e34fe22606ed2a5b",
+      "bytes": 2420
+    },
+    {
+      "source": "android/material3-expressive/gc-ui-compose/src/main/java/com/goreecloud/ui/material3/GoreeExpressiveTypography.kt",
+      "git_blob": "40465a9a97c7a31a1b6da6d97d0fc9ee46cb5e87",
+      "sha256": "20f1258da7331f67655dd965a5865b4740eaec803e1ba266a7337081114d5e9e",
+      "bytes": 2577
+    },
+    {
+      "source": "android/material3-expressive/gc-ui-compose/src/main/java/com/goreecloud/ui/material3/GoreeFloatingNavigationBar.kt",
+      "git_blob": "fa76fe15f87e2434a15dee18a825888a8bfa4c20",
+      "sha256": "2337e07cafb64e5beed7ea3bea25081097eb2734555f9edc383b73c909715419",
+      "bytes": 4879
+    },
+    {
+      "source": "android/material3-expressive/gc-ui-compose/src/main/java/com/goreecloud/ui/material3/GoreeFrostedGlass.kt",
+      "git_blob": "7f9cd01a3df8e0a02adfb6c8d5d59237060ac2c5",
+      "sha256": "388c24ec085b596f2c0044878fdaa7869202f385b9e8fd8a209341d73731d879",
+      "bytes": 16690
+    },
+    {
+      "source": "android/material3-expressive/gc-ui-compose/src/main/java/com/goreecloud/ui/material3/GoreeMotion.kt",
+      "git_blob": "742efed2607e30e5c5b2591ab1565e816f80fc1f",
+      "sha256": "320acde3b295713835ffd9dcbee9da4b991f71153888fcb965f16b05aca90028",
+      "bytes": 2251
+    },
+    {
+      "source": "android/material3-expressive/gc-ui-compose/src/test/java/com/goreecloud/ui/material3/CanonicalColorSchemeTest.kt",
+      "git_blob": "048bb4d0b2e3fdd6be5dc2a0b7479b52e9d3cadc",
+      "sha256": "e205df624da7e67ee0d135f21ac374667d0a010e80a02d27a6ff8b06df83419a",
+      "bytes": 3417
     },
     {
       "source": "android/material3-expressive/gc-ui-compose/src/test/java/com/goreecloud/ui/material3/GeneratedGoreePalettesTest.kt",
@@ -27,17 +63,30 @@
       "bytes": 2895
     },
     {
-      "source": "android/material3-expressive/gc-ui-compose/src/main/java/com/goreecloud/ui/material3/GoreeFloatingNavigationBar.kt",
-      "git_blob": "c88450682bb233341bab7934a8d6ceae17ab4e23",
-      "sha256": "65f0bea5bf0be300f82534577a2893858ec3aac3c54ffd8e57cc55ce77b082b5",
-      "bytes": 2367
+      "source": "android/material3-expressive/gc-ui-compose/src/test/java/com/goreecloud/ui/material3/GoreeCustomColorsTest.kt",
+      "git_blob": "4f555ba807d69abe9a689b049060f20d2783669f",
+      "sha256": "18a3855fb250e68ea3717cf82fc94b63fe1f2ed43badc6d3c545f0cde4821ebd",
+      "bytes": 1864
+    },
+    {
+      "source": "android/material3-expressive/gc-ui-compose/src/test/java/com/goreecloud/ui/material3/GoreeFrostedGlassTest.kt",
+      "git_blob": "cc14c41f9f430cb85742288d61808eda33c94eb8",
+      "sha256": "d46eb14a8195ee6eeb25839c95006798a17b9fd921b8f7dd293b2658da8042ec",
+      "bytes": 2642
     }
   ],
   "consumer_mapping": {
     "LICENSE": "app/src/main/assets/licenses/gc-ui-MIT.txt",
     "GeneratedGoreePalettes.kt": "app/src/main/java/com/goreecloud/ui/material3/GeneratedGoreePalettes.kt",
     "GoreeCloudExpressiveTheme.kt": "app/src/main/java/com/goreecloud/ui/material3/GoreeCloudExpressiveTheme.kt",
+    "GoreeCustomColors.kt": "app/src/main/java/com/goreecloud/ui/material3/GoreeCustomColors.kt",
+    "GoreeExpressiveTypography.kt": "app/src/main/java/com/goreecloud/ui/material3/GoreeExpressiveTypography.kt",
+    "GoreeFloatingNavigationBar.kt": "app/src/main/java/com/goreecloud/ui/material3/GoreeFloatingNavigationBar.kt",
+    "GoreeFrostedGlass.kt": "app/src/main/java/com/goreecloud/ui/material3/GoreeFrostedGlass.kt",
+    "GoreeMotion.kt": "app/src/main/java/com/goreecloud/ui/material3/GoreeMotion.kt",
+    "CanonicalColorSchemeTest.kt": "app/src/test/java/com/goreecloud/ui/material3/CanonicalColorSchemeTest.kt",
     "GeneratedGoreePalettesTest.kt": "app/src/test/java/com/goreecloud/ui/material3/GeneratedGoreePalettesTest.kt",
-    "GoreeFloatingNavigationBar.kt": "app/src/main/java/com/goreecloud/ui/material3/GoreeFloatingNavigationBar.kt"
+    "GoreeCustomColorsTest.kt": "app/src/test/java/com/goreecloud/ui/material3/GoreeCustomColorsTest.kt",
+    "GoreeFrostedGlassTest.kt": "app/src/test/java/com/goreecloud/ui/material3/GoreeFrostedGlassTest.kt"
   }
 }

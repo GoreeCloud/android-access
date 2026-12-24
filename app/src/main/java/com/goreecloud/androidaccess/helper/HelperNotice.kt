@@ -47,10 +47,11 @@ internal object HelperNotice {
     fun clear(context: Context) = context.getSystemService(NotificationManager::class.java).cancel(ID)
 }
 
-/** The notification's Stop button. Other apps cannot reach it. */
+/** The Stop button of the notification and the widget. Other apps cannot reach it. */
 class StopReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         HelperHost.stop()
         HelperNotice.clear(context)
+        AccessWidget.refresh(context)
     }
 }
