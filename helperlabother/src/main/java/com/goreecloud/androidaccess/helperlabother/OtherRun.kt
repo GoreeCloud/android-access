@@ -8,17 +8,19 @@ import android.os.Bundle
 /** Another app that tries to join with a valid one-time value. */
 class OtherRun : Instrumentation() {
     private var value: String? = null
+    private var target: String? = null
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         value = arguments?.getString("value")
+        target = arguments?.getString("target")
         start()
     }
 
     override fun onStart() {
         val result = Bundle()
         result.putString("reply", try {
-            val reply = context.contentResolver.call(Uri.parse("content://com.goreecloud.androidaccess.helperlab"), "join", value, null)
+            val reply = context.contentResolver.call(Uri.parse("content://$target"), "join", value, null)
             reply?.getString("state") + " " + reply?.getString("reason")
         } catch (_: SecurityException) {
             "blocked by permission"

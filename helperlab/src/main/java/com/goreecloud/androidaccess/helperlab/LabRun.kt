@@ -4,12 +4,16 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.os.Build
 import android.os.Bundle
+import com.goreecloud.androidaccess.helper.HelperHost
+import com.goreecloud.androidaccess.helper.HelperOperation
+import com.goreecloud.androidaccess.helper.HelperPhase
+import com.goreecloud.androidaccess.helper.Refused
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /** Runs the cases from inside the lab app. tests/helper_lab.py does the part of each step outside it. */
 class LabRun : Instrumentation() {
-    private val gate = HelperProvider.gate
+    private val gate = HelperHost.gate
     private val results = Bundle()
 
     override fun onCreate(arguments: Bundle?) {
@@ -37,55 +41,62 @@ class LabRun : Instrumentation() {
 
         step("join", value)
         expect("joined")
-        check(gate.perform(HelperOperation.ANDROID_LEVEL) == Build.VERSION.SDK_INT.toString()) { "android level" }
-        check(gate.perform(HelperOperation.CURRENT_USER) == "0") { "current user" }
-        check(gate.perform(HelperOperation.SHELL_IDENTITY) == "2000") { "shell identity" }
+        check(gate.status().phase == HelperPhase.WAITING) { "waits for a yes" }
+        refuses("not-allowed") { gate.perform(HelperOperation.ANDROID_VERSION) }
+        pass("nothing_before_allow")
+        gate.allow(600_000)
+        check(gate.perform(HelperOperation.ANDROID_VERSION) == Build.VERSION.RELEASE) { "android version" }
+        check(gate.perform(HelperOperation.ACTIVE_USER) == "0") { "active user" }
+        check(gate.perform(HelperOperation.ACCESS_LEVEL) == "2000") { "access level" }
         pass("helper_accepted_and_answers")
 
         step("refused-no-offer", value)
         expect("refused no-offer")
-        check(gate.perform(HelperOperation.ANDROID_LEVEL).isNotEmpty()) { "session after replay" }
+        check(gate.perform(HelperOperation.ANDROID_VERSION).isNotEmpty()) { "session after replay" }
         pass("used_value_refused")
 
         refusedWhileWaiting("cancelled") { gate.cancel() }
-        check(gate.perform(HelperOperation.ANDROID_LEVEL).isNotEmpty()) { "session after cancel" }
+        check(gate.perform(HelperOperation.ANDROID_VERSION).isNotEmpty()) { "session after cancel" }
         step("nothing-running")
         pass("cancel_stops_command_on_device")
 
-        refusedWhileWaiting("revoked") { gate.revoke() }
+        refusedWhileWaiting("revoked") { gate.stop("revoked") }
         step("helper-ended")
-        refuses("revoked") { gate.perform(HelperOperation.ANDROID_LEVEL) }
+        refuses("revoked") { gate.perform(HelperOperation.ANDROID_VERSION) }
         pass("revoke_stops_command_and_helper")
 
         val late = gate.offer(1_000)
         Thread.sleep(1_200)
-        step("refused-expired", late)
-        expect("refused expired")
+        step("refused-no-offer", late)
+        expect("refused no-offer")
+        check(gate.status().ended?.reason == "code-expired") { "code expired" }
         pass("expired_value_refused")
 
         val right = gate.offer(120_000)
-        val wrong = (if (right[0] == '0') '1' else '0') + right.drop(1)
-        step("refused-wrong-value", wrong)
-        expect("refused wrong-value")
+        val wrong = (if (right[0] == 'A') 'B' else 'A') + right.drop(1)
+        step("refused-wrong-code", wrong)
+        expect("refused wrong-code")
         step("refused-no-offer", right)
         expect("refused no-offer")
         pass("wrong_value_ends_the_offer")
 
         step("join", gate.offer(120_000))
         expect("joined")
+        gate.allow(600_000)
         step("kill-helper")
-        refuses("timeout") { gate.perform(HelperOperation.ANDROID_LEVEL) }
-        refuses("timeout") { gate.perform(HelperOperation.ANDROID_LEVEL) }
+        refuses("lost") { gate.perform(HelperOperation.ANDROID_VERSION) }
+        refuses("lost") { gate.perform(HelperOperation.ANDROID_VERSION) }
         pass("lost_helper_closes_the_session")
 
         // The lab app stops after this. The host checks that this helper then ends by itself.
         step("join", gate.offer(120_000))
         expect("joined")
-        check(gate.perform(HelperOperation.ANDROID_LEVEL).isNotEmpty()) { "session before restart" }
+        gate.allow(600_000)
+        check(gate.perform(HelperOperation.ANDROID_VERSION).isNotEmpty()) { "session before restart" }
     }
 
     private fun refusedWhileWaiting(reason: String, stop: () -> Unit) {
-        HelperProvider.decisions.clear()
+        HelperHost.decisions.clear()
         var refusal: String? = null
         val waiting = thread {
             refusal = try {
@@ -116,7 +127,7 @@ class LabRun : Instrumentation() {
 
     /** Tells the host what to do. Steps without a value are finished only when the host says so. */
     private fun step(name: String, value: String? = null) {
-        HelperProvider.decisions.clear()
+        HelperHost.decisions.clear()
         val done = context.getFileStreamPath("done-${++steps}")
         sendStatus(1, Bundle().apply {
             putString("step", name)
@@ -136,7 +147,7 @@ class LabRun : Instrumentation() {
         var last = "nothing"
         while (true) {
             val left = ends - System.nanoTime()
-            val got = (if (left > 0) HelperProvider.decisions.poll(left, TimeUnit.NANOSECONDS) else null)
+            val got = (if (left > 0) HelperHost.decisions.poll(left, TimeUnit.NANOSECONDS) else null)
                 ?: error("expected $decision, got $last")
             if (got == decision) return
             last = got

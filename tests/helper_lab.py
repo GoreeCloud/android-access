@@ -18,9 +18,9 @@ from host_transport import SERIAL, Refused, Session, platform_tools, require
 
 LAB = "com.goreecloud.androidaccess.helperlab"
 OTHER = "com.goreecloud.androidaccess.helperlabother"
-HELPER = LAB + ".HelperMain"
+HELPER = "com.goreecloud.androidaccess.helper.HelperMain"
 CASES = {
-    "other_app_refused", "helper_accepted_and_answers", "used_value_refused",
+    "other_app_refused", "nothing_before_allow", "helper_accepted_and_answers", "used_value_refused",
     "cancel_stops_command_on_device", "revoke_stops_command_and_helper",
     "expired_value_refused", "wrong_value_ends_the_offer", "lost_helper_closes_the_session",
 }
@@ -51,12 +51,12 @@ class Reader:
 def checked_step(step):
     require(set(step) == {"step", "number", "value"}, "unexpected-step")
     require(re.fullmatch(r"[0-9]{1,3}", step["number"]) is not None, "unexpected-step")
-    require(re.fullmatch(r"none|[0-9a-f]{64}", step["value"]) is not None, "unexpected-step")
+    require(re.fullmatch(r"none|[A-HJKMNP-Z2-9]{8}", step["value"]) is not None, "unexpected-step")
     return step["step"], step["number"], step["value"]
 
 
 class Helper:
-    """One helper started through ADB. It gets the one-time value on its input, not its command line."""
+    """One helper started through ADB. It gets the one-time code on its input, not its command line."""
 
     def __init__(self, adb, apk, value):
         self.child = subprocess.Popen(
@@ -123,12 +123,15 @@ class Host:
     def install(self, lab, other):
         for apk in (lab, other):
             require("Success" in self.run(("-s", SERIAL, "install", "-r", str(apk)), 90), "install-failed")
-        path = re.fullmatch(r"package:(/data/app/[A-Za-z0-9_=~/.-]+/base\.apk)", self.shell("pm", "path", LAB))
-        require(path is not None, "unexpected-apk-path")
-        self.apk = path.group(1)
+        self.apk = self.path_of(LAB)
 
-    def other_app(self, value, expected):
-        text = self.shell("am", "instrument", "-r", "-w", "-e", "value", value, OTHER + "/.OtherRun", seconds=60)
+    def path_of(self, package):
+        path = re.fullmatch(r"package:(/data/app/[A-Za-z0-9_=~/.-]+/base\.apk)", self.shell("pm", "path", package))
+        require(path is not None, "unexpected-apk-path")
+        return path.group(1)
+
+    def other_app(self, value, expected, target=LAB):
+        text = self.shell("am", "instrument", "-r", "-w", "-e", "value", value, "-e", "target", target, OTHER + "/.OtherRun", seconds=60)
         reader = Reader()
         for line in text.splitlines():
             reader.feed(line)
@@ -145,7 +148,7 @@ class Host:
             self.helper.expect("HELPER joined")
             # Proves this check can see the helper, so a later "not running" means something.
             self.until(True, "app_process /system/bin " + HELPER)
-        elif name in ("refused-expired", "refused-wrong-value", "refused-no-offer"):
+        elif name in ("refused-wrong-code", "refused-no-offer"):
             self.start(value).expect("HELPER ended refused " + name.removeprefix("refused-"))
         elif name == "command-running":
             self.until(True, "/system/bin/sleep 47")

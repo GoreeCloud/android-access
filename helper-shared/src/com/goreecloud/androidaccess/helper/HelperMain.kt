@@ -1,4 +1,4 @@
-package com.goreecloud.androidaccess.helperlab
+package com.goreecloud.androidaccess.helper
 
 import android.system.Os
 import java.io.InputStream
@@ -9,12 +9,12 @@ import kotlin.system.exitProcess
 /**
  * The helper. ADB starts it as the shell user, outside any app.
  *
- * It reads the one-time value from its input, asks the lab app what to do and runs only
+ * It reads the one-time code from its input, asks the app what to do and runs only
  * [HelperOperation] entries. It reaches the app through Android's own `content` command,
  * so it needs no hidden Android interface.
  */
 object HelperMain {
-    private const val URI = "content://com.goreecloud.androidaccess.helperlab"
+    private const val URI = "content://" + HelperHost.AUTHORITY
     private const val MAX_BYTES = 4096
 
     @JvmStatic
@@ -30,8 +30,9 @@ object HelperMain {
 
     private fun run(): String {
         if (Os.getuid() != HelperGate.SHELL_UID) return "not-shell-user"
-        val value = readlnOrNull()?.takeIf { Regex("[0-9a-f]{64}").matches(it) } ?: return "no-value"
-        val session = ask("join", value)["session"] ?: return "no-session"
+        val code = readlnOrNull().orEmpty().uppercase().filterNot { it == ' ' || it == '-' }
+        if (code.length != HelperGate.CODE_LENGTH || code.any { it !in HelperGate.ALPHABET }) return "not-a-code"
+        val session = ask("join", code)["session"] ?: return "no-session"
         println("HELPER joined")
         while (true) {
             val work = ask("next", session)

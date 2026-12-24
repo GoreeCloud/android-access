@@ -1,4 +1,4 @@
-"""Keep the helper prototype apart from the app, and its entry points few."""
+"""Keep the test lab apart from the app, its entry points few, and both on the same helper code."""
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -21,14 +21,23 @@ lab = manifest("helperlab")
 assert not [x for x in lab if x.tag.startswith("uses-permission")], "the lab app needs no permission"
 parts = list(lab.find("application"))
 assert [x.tag for x in parts] == ["provider"], "the provider must be the only component"
-assert parts[0].attrib == {A + "name": ".HelperProvider", A + "authorities": LAB, A + "exported": "true",
+assert parts[0].attrib == {A + "name": "com.goreecloud.androidaccess.helper.HelperProvider", A + "authorities": LAB, A + "exported": "true",
                            A + "permission": "android.permission.DUMP"}
 
 other = manifest("helperlabother")
 assert [x.attrib[A + "name"] for x in other.findall("uses-permission")] == ["android.permission.DUMP"]
 assert not list(other.find("application")), "the other app has no components"
 
-sources = "".join(p.read_text() for p in Path("helperlab/src/main").rglob("*.kt"))
+sources = "".join(p.read_text() for root in ("helperlab/src/main", "helper-shared/src", "app/src/main/java/com/goreecloud/androidaccess")
+                  for p in sorted(Path(root).rglob("*.kt")))
 for word in ("getDeclaredMethod", "Class.forName", "setAccessible", "Runtime.getRuntime", "/system/bin/sh"):
-    assert word not in sources, f"prototype uses {word}"
-print("Helper lab contract passed")
+    assert word not in sources, f"helper code uses {word}"
+# The app and the lab run the same helper code. Only the list of operations may differ, and only by the lab's wait.
+app_operations = Path("app/src/main/java/com/goreecloud/androidaccess/helper/HelperOperation.kt").read_text()
+lab_operations = Path("helperlab/src/main/java/com/goreecloud/androidaccess/helper/HelperOperation.kt").read_text()
+wait = lab_operations[lab_operations.index(",\n\n    /** Only waits"):lab_operations.index(";\n")]
+assert lab_operations.replace(wait, "").replace(" in the test lab", "") == app_operations, "operation lists differ"
+assert "sleep" not in app_operations
+for module in ("app", "helperlab"):
+    assert 'kotlin.srcDir("../helper-shared/src")' in (Path(module) / "build.gradle.kts").read_text()
+print("Helper contract passed")

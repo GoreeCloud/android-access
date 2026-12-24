@@ -5,11 +5,12 @@ import tempfile
 import unittest
 from unittest import mock
 
+import helper_app
 import helper_lab
 from helper_lab import CASES, Helper, Reader, checked_step
 from host_transport import Refused
 
-VALUE = "a" * 64
+VALUE = "K7M29QXD"
 
 
 class HelperLabTest(unittest.TestCase):
@@ -42,13 +43,13 @@ class HelperLabTest(unittest.TestCase):
     def test_malformed_steps_are_refused(self):
         good = {"step": "join", "number": "1", "value": VALUE}
         checked_step(good)
-        for change in ({"number": "1; id"}, {"number": "../1"}, {"value": "x"}, {"value": VALUE + "\n"}, {"extra": "1"}):
+        for change in ({"number": "1; id"}, {"number": "../1"}, {"value": "x"}, {"value": "K7M29QX0"}, {"value": VALUE + "\n"}, {"extra": "1"}):
             with self.subTest(change=change), self.assertRaises(Refused):
                 checked_step({**good, **change})
 
     def test_value_goes_to_input_not_the_command_line(self):
-        helper = self.helper("print('HELPER joined' if sys.stdin.readline().strip() == 'a' * 64 "
-                             "and not any('aaaa' in x for x in sys.argv) else 'bad', flush=True)\n")
+        helper = self.helper("print('HELPER joined' if sys.stdin.readline().strip() == 'K7M29QXD' "
+                             "and not any('K7M2' in x for x in sys.argv) else 'bad', flush=True)\n")
         helper.expect("HELPER joined")
 
     def test_helper_that_ends_or_stays_silent_is_a_failure(self):
@@ -77,6 +78,17 @@ class HelperLabTest(unittest.TestCase):
         with mock.patch.object(sys, "argv", arguments), mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "false"}):
             with self.assertRaises(Refused):
                 helper_lab.main()
+
+    def test_code_is_read_as_spoken(self):
+        self.assertEqual("K7M29QXD", helper_app.read_code("Code K 7 M 2 9 Q X D"))
+        for bad in ("Code K7M29QXD", "Code K 7 M 2 9 Q X", "Code K 7 M 2 9 Q X 0", "Code k 7 m 2 9 q x d", "The code no longer works"):
+            with self.subTest(bad=bad), self.assertRaises(Refused):
+                helper_app.read_code(bad)
+
+    def test_app_check_refuses_other_machines(self):
+        with mock.patch.object(sys, "argv", ["app", "--receipt", "c"]), mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "false"}):
+            with self.assertRaises(Refused):
+                helper_app.main()
 
 
 if __name__ == "__main__":
