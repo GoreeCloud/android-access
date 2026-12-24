@@ -26,6 +26,7 @@ class HelperProvider : ContentProvider() {
                 }
                 "wanted" -> reply.putString("wanted", HelperHost.gate.wanted(uid, arg, number).toString())
                 "answer" -> HelperHost.gate.answer(uid, arg, number, extras?.getString("text") ?: "")
+                "leave" -> HelperHost.gate.leave(uid, arg)
                 else -> throw Refused("unknown-method")
             }
             reply.putString("state", "ok")

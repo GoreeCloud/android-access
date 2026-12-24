@@ -34,6 +34,7 @@ object HelperMain {
         if (code.length != HelperGate.CODE_LENGTH || code.any { it !in HelperGate.ALPHABET }) return "not-a-code"
         val session = ask("join", code)["session"] ?: return "no-session"
         println("HELPER joined")
+        leaveWithTheComputer(session)
         while (true) {
             val work = ask("next", session)
             val operation = HelperOperation.entries.find { it.name == work["operation"] } ?: continue
@@ -44,10 +45,20 @@ object HelperMain {
         }
     }
 
+    /** The input closes when the computer's command ends or its cable is pulled. Then this helper must not stay. */
+    private fun leaveWithTheComputer(session: String) = thread(isDaemon = true) {
+        runCatching { while (System.`in`.read() >= 0) Unit }
+        working?.destroyForcibly()
+        runCatching { ask("leave", session) }
+        Runtime.getRuntime().halt(0)
+    }
+
+    @Volatile private var working: Process? = null
+
     /** Null means the work was stopped, and its process with it. */
     private fun perform(operation: HelperOperation, session: String, number: String): String? {
         val ends = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(operation.limitMillis)
-        val child = start(operation.command)
+        val child = start(operation.command).also { working = it }
         try {
             val output = collect(child.inputStream)
             while (!child.waitFor(300, TimeUnit.MILLISECONDS)) {

@@ -8,6 +8,8 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 
@@ -17,6 +19,13 @@ from ui_hierarchy import system_dialog_wait
 
 APP = "com.goreecloud.androidaccess"
 DUMP = "/data/local/tmp/android-access-helper.xml"
+PREFERENCES = """<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="setup_complete" value="true" />
+    <boolean name="dark_appearance" value="%s" />
+    <string name="screenshot_mode">ALWAYS</string>
+</map>
+"""
 RUNNING = "app_process /system/bin " + HELPER
 
 
@@ -224,6 +233,13 @@ class Flow:
         self.passed("unplugging_stops_it")
 
         helper = self.allowed()
+        helper.stop()  # Ends only the computer's side, like closing its terminal.
+        host.until(False, RUNNING)
+        person.see("Nothing is running", 10)
+        person.tap("Done")
+        self.passed("closing_the_computers_command_stops_it")
+
+        helper = self.allowed()
         host.shell("pkill", "-f", "HelperMai[n]")
         person.see("Nothing is running", 60)
         self.until_notice(False)
@@ -237,14 +253,64 @@ class Flow:
         person.see("Connect your computer")
         self.until_notice(False)
         self.passed("closing_the_app_ends_the_helper")
-        host.shell("dumpsys", "battery", "reset")
-        host.shell("rm", "-f", DUMP)
         return {name: True for name in self.done}
+
+
+class Pictures(Flow):
+    """Captures each screen, for a person to look at. Screenshots are switched on only here."""
+
+    def __init__(self, host, folder):
+        super().__init__(host)
+        self.folder = folder
+        self.look = ""
+
+    def take(self, name):
+        time.sleep(1.2)
+        picture = subprocess.run([str(self.host.adb), "-s", SERIAL, "exec-out", "screencap", "-p"], capture_output=True, timeout=30, check=True).stdout
+        require(picture.startswith(b"\x89PNG") and len(picture) < 1 << 24, "no picture")
+        (self.folder / f"{self.look}-{name}.png").write_bytes(picture)
+
+    def prepare(self, look, dark, scale):
+        self.look = look
+        host = self.host
+        host.shell("am", "force-stop", APP)
+        with tempfile.NamedTemporaryFile("w", suffix=".xml") as file:
+            file.write(PREFERENCES % ("true" if dark else "false"))
+            file.flush()
+            os.chmod(file.name, 0o644)
+            host.run(("-s", SERIAL, "push", file.name, DUMP), 30)
+        host.shell("run-as", APP, "cp", DUMP, "shared_prefs/appearance_and_guidance.xml")
+        host.shell("settings", "put", "system", "font_scale", scale)
+        self.plug(False)
+        self.launch()
+
+    def run(self):
+        person = self.person
+        for look, dark, scale in (("dark", True, "1.0"), ("light", False, "1.0"), ("large", True, "2.0")):
+            self.prepare(look, dark, scale)
+            person.see("Connect your computer"); self.take("0-home")
+            person.tap("Connect your computer"); person.see("USB debugging"); self.take("1-connect")
+            self.plug(True)
+            person.see("Connected"); self.take("2-connected")
+            person.tap("Get my code"); code = person.code(); self.take("3-code")
+            helper = self.host.start(code)
+            person.see("Let your computer read three things?"); self.take("4-consent")
+            person.tap("Allow"); person.see("Shell"); self.take("5-running")
+            if look != "large":
+                self.host.shell("cmd", "statusbar", "expand-notifications"); self.take("6-notification")
+                self.host.shell("cmd", "statusbar", "collapse"); time.sleep(1)
+            person.tap("Stop everything"); person.see("Nothing is running"); self.take("7-stopped")
+            self.ended(helper, "HELPER ended refused stopped")
+            person.tap("Start again"); person.tap("Get my code"); person.code()
+            self.host.start("AAAAAAAA").expect("HELPER ended refused wrong-code")
+            person.see("Wrong code"); self.take("8-refused")
+        self.host.shell("settings", "put", "system", "font_scale", "1.0")
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--receipt", required=True, type=Path)
+    parser.add_argument("--pictures", required=True, type=Path)
     args = parser.parse_args()
     require(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
             "this check runs only on a disposable GitHub-hosted runner")
@@ -257,6 +323,10 @@ def main():
     host.apk = host.path_of(APP)
     try:
         results = Flow(host).run()
+        args.pictures.mkdir(parents=True)
+        Pictures(host, args.pictures).run()
+        host.shell("dumpsys", "battery", "reset")
+        host.shell("rm", "-f", DUMP)
     finally:
         host.close()
     receipt = {"schema": "android-access-helper-app/1", "scope": "the real app on a disposable hosted emulator", "results": results}

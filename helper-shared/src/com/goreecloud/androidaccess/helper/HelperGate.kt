@@ -174,6 +174,12 @@ class HelperGate(
         changed.signalAll()
     }
 
+    /** The helper says goodbye, so the app need not wait to notice. */
+    fun leave(uid: Int, id: String?) = decide {
+        helperOnly(uid, id)
+        end("lost")
+    }
+
     private fun <T> decide(action: () -> T): T = lock.withLock {
         try {
             action()

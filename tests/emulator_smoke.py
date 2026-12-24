@@ -141,7 +141,7 @@ def main():
         wait("Runtime API: 36"); wait("Declared permissions: 2"); tap("Close inspection"); wait("Local inspection service: connected", scroll=True); print("PASS own-app diagnostics",flush=True)
         tap("Home"); tap("Tools"); wait("Access Doctor")
         tap("Activation readiness", scroll=True)
-        wait("Read-only assessment."); wait("Android API: 36")
+        wait("Read-only check for starting without a computer"); wait("Android API: 36")
         wait("Debugging enabled and pairing status: not verified", scroll=True)
         wait("Blocked:", scroll=True)
         tap("Close readiness", scroll=True)
