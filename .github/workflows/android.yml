@@ -148,7 +148,7 @@ jobs:
           timeout 900 python3 -u tests/emulator_smoke.py --adb "$adb" --serial emulator-5580 --apk "$RUNNER_TEMP/verified-apk/app-debug.apk" --evidence "$RUNNER_TEMP/android-access-qa"
           timeout 180 python3 -u tests/host_transport_probe.py --apk "$RUNNER_TEMP/verified-apk/app-debug.apk" --receipt "$RUNNER_TEMP/android-access-qa/host-transport-receipt.json"
           timeout 360 python3 -u tests/helper_lab.py --lab "$RUNNER_TEMP/helper-lab/helperlab-debug.apk" --other "$RUNNER_TEMP/helper-lab/helperlabother-debug.apk" --receipt "$RUNNER_TEMP/android-access-qa/helper-lab-receipt.json"
-          timeout 900 python3 -u tests/helper_app.py --receipt "$RUNNER_TEMP/android-access-qa/helper-app-receipt.json" --pictures "$RUNNER_TEMP/helper-screens"
+          timeout 900 python3 -u tests/helper_app.py --other "$RUNNER_TEMP/helper-lab/helperlabother-debug.apk" --receipt "$RUNNER_TEMP/android-access-qa/helper-app-receipt.json" --pictures "$RUNNER_TEMP/helper-screens"
       - name: Keep the helper's screens for review
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -86,7 +86,7 @@ class HelperLabTest(unittest.TestCase):
                 helper_app.read_code(bad)
 
     def test_app_check_refuses_other_machines(self):
-        with mock.patch.object(sys, "argv", ["app", "--receipt", "c", "--pictures", "d"]), mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "false"}):
+        with mock.patch.object(sys, "argv", ["app", "--other", "b", "--receipt", "c", "--pictures", "d"]), mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "false"}):
             with self.assertRaises(Refused):
                 helper_app.main()
 

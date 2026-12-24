@@ -120,9 +120,12 @@ class Host:
         self.helpers.append(helper)
         return helper
 
+    def add(self, apk):
+        require("Success" in self.run(("-s", SERIAL, "install", "-r", str(apk)), 90), "install-failed")
+
     def install(self, lab, other):
-        for apk in (lab, other):
-            require("Success" in self.run(("-s", SERIAL, "install", "-r", str(apk)), 90), "install-failed")
+        self.add(lab)
+        self.add(other)
         self.apk = self.path_of(LAB)
 
     def path_of(self, package):
@@ -221,6 +224,9 @@ def main():
     try:
         host.install(args.lab, args.other)
         results = acceptance(host)
+        host.close()
+        for package in (LAB, OTHER):
+            require("Success" in run(("-s", SERIAL, "uninstall", package), 60), "uninstall-failed")
     except Refused:
         for helper in host.helpers[-2:]:
             print("helper said:", helper.seen[-5:], file=sys.stderr)

@@ -309,6 +309,7 @@ class Pictures(Flow):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--other", required=True, type=Path)
     parser.add_argument("--receipt", required=True, type=Path)
     parser.add_argument("--pictures", required=True, type=Path)
     args = parser.parse_args()
@@ -322,6 +323,7 @@ def main():
     host = Host(adb, run)
     host.apk = host.path_of(APP)
     try:
+        host.add(args.other)
         results = Flow(host).run()
         args.pictures.mkdir(parents=True)
         Pictures(host, args.pictures).run()
