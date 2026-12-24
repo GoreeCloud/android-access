@@ -15,6 +15,10 @@ None of the six GoreeCloud platform integrations is complete. The app has no int
 
 AndroidX, Jetpack Compose and Kotlin libraries. The exact 64 runtime inputs are listed in the [baseline](../security/runtime-input-baseline.json), and CI rejects any change to them. A first review is in [dependency advisories](DEPENDENCY-ADVISORIES.md). No ADB library has been adopted; see the [transport review](TRANSPORT-REVIEW.md).
 
+## GoreeCloud CLI
+
+`ucli android-access start` starts the [computer helper](ALPHA25.md). It checks that GoreeCloud signed the installed app, then passes on the code from the phone.
+
 ## Planned product connections
 
 App Store, APK Installer, Uninstaller, Launcher and Android Toolkit. Each needs explicit consent and its own test evidence.

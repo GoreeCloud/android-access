@@ -1,9 +1,10 @@
 # Implemented features
 
-Current source: 0.1.0-alpha.24, a development preview. Everything here runs without special privileges. Clients, grants, events and results are fictional. There is no ADB or root service, no client SDK and no release.
+Current source: 0.1.0-alpha.25, a development preview. Clients, grants, events and results are fictional, except the computer helper, which reads three real details. There is no root service, no client SDK and no release.
 
 | Feature | What works | Since |
 |---|---|---|
+| Computer helper | Start a read-only helper from your own computer over USB, with a one-time code, consent, a time limit and Stop everything. Tested on an emulator only | Alpha.25 |
 | Policy lab | Start, stop, lock down and recover a simulated access service with fictional clients | Alpha.1 |
 | Consent and grants | Review and approve or deny one capability at a time, for one operation or a limited time; revoke one grant or all of them | Alpha.2 to Alpha.5 |
 | Automatic revocation | Leaving the app or locking down revokes every grant; a new process needs recovery before anything runs | Alpha.4 |
