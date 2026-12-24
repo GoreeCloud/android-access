@@ -366,7 +366,7 @@ internal enum class HelperTime(val label: String, val millis: Long) {
         horizontalAlignment = Alignment.CenterHorizontally) {
         if (around) RunningTitle(colors)
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val side = minOf(maxWidth, if (short) 248.dp else 296.dp)
+            val side = minOf(maxWidth, if (around) 200.dp else if (short) 248.dp else 296.dp)
             Canvas(Modifier.size(side)) {
                 val thick = 12.dp.toPx(); val inset = 14.dp.toPx(); val box = Size(size.width - 2 * inset, size.height - 2 * inset)
                 val part = (status.leftMillis.toFloat() / status.lifetimeMillis.coerceAtLeast(1)).coerceIn(0f, 1f)

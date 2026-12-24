@@ -317,7 +317,8 @@ class Pictures(Flow):
             person.tap("Get my code"); code = person.code(); self.take("3-code")
             helper = self.host.start(code)
             person.see("Let your computer read three things?"); self.take("4-consent")
-            person.tap("Allow"); person.see("Shell"); self.take("5-running")
+            person.tap("Allow"); person.see("Stop everything")
+            time.sleep(4); self.take("5-running")  # Large words can push the last answer below the edge.
             if look != "large":
                 person.open_notices(); self.take("6-notification")
                 self.host.shell("cmd", "statusbar", "collapse"); self.launch()
@@ -326,7 +327,6 @@ class Pictures(Flow):
             person.tap("Start again"); person.tap("Get my code"); person.code()
             self.host.start("AAAAAAAA").expect("HELPER ended refused wrong-code")
             person.see("Wrong code"); self.take("8-refused")
-        self.host.shell("settings", "put", "system", "font_scale", "1.0")
 
 
 def main():
@@ -358,6 +358,7 @@ def main():
                 print("FAILED", type(part).__name__, problem, file=sys.stderr, flush=True)
                 pictures.take("failed-" + type(part).__name__)
                 host.shell("cmd", "statusbar", "collapse")
+            host.shell("settings", "put", "system", "font_scale", "1.0")
         require(not problems, "; ".join(problems))
         host.shell("dumpsys", "battery", "reset")
         host.shell("rm", "-f", DUMP)
