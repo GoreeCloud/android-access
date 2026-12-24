@@ -134,7 +134,10 @@ class Host:
         return path.group(1)
 
     def other_app(self, value, expected, target=LAB):
-        text = self.shell("am", "instrument", "-r", "-w", "-e", "value", value, "-e", "target", target, OTHER + "/.OtherRun", seconds=60)
+        self.ask_other(expected, "-e", "value", value, "-e", "target", target)
+
+    def ask_other(self, expected, *arguments):
+        text = self.shell("am", "instrument", "-r", "-w", *arguments, OTHER + "/.OtherRun", seconds=60)
         reader = Reader()
         for line in text.splitlines():
             reader.feed(line)

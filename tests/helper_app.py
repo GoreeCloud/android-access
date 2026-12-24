@@ -27,7 +27,6 @@ PREFERENCES = """<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
     <string name="screenshot_mode">ALWAYS</string>
 </map>
 """
-SHADE = "com.android.systemui"
 RUNNING = "app_process /system/bin " + HELPER
 
 
@@ -92,26 +91,16 @@ class Person:
         self.touch(self.see(text, seconds))
         time.sleep(0.6)
 
-    def open_notice(self):
-        """Leave the app, pull down the notifications and open ours, which may be folded. Returns its Stop button."""
-        # Android's screen reader keeps answering for the app while its clock runs under the notifications.
+    def open_notices(self):
+        """Leave the app and pull down the notifications."""
         self.host.shell("input", "keyevent", "KEYCODE_HOME")
         time.sleep(2)
         self.host.shell("cmd", "statusbar", "expand-notifications")
-        folded = False
-        for _ in range(12):
-            time.sleep(1)
-            nodes = [n for n in self.nodes() if n.get("package") == SHADE]
-            stop = self.look("Stop everything", nodes) if nodes else None
-            if stop is not None:
-                return stop
-            title = self.look("Helper running", nodes) if nodes else None
-            if title is not None and not folded:
-                # A slow, short drag on the notification unfolds it, as a finger does.
-                x, y = self.middle(title)
-                self.host.shell("input", "swipe", str(x), str(y), str(x), str(y + 500), "600")
-                folded = True
-        raise Refused("no Stop button in the notifications")
+        for _ in range(20):
+            if "NotificationShade" in self.host.shell("dumpsys", "window", "displays", "|", "grep", "mCurrentFocus"):
+                return
+            time.sleep(0.5)
+        raise Refused("the notifications did not open")
 
     def code(self):
         for _ in range(20):
@@ -242,7 +231,9 @@ class Flow:
 
         helper = self.allowed()
         self.until_notice(True)
-        person.touch(person.open_notice())
+        person.open_notices()
+        # Two words with a space, so quote them for the shell on the device.
+        host.ask_other("pressed", "-e", "press", "'Stop everything'")
         host.shell("cmd", "statusbar", "collapse")
         self.ended(helper, "HELPER ended refused stopped")
         self.launch()
@@ -328,7 +319,7 @@ class Pictures(Flow):
             person.see("Let your computer read three things?"); self.take("4-consent")
             person.tap("Allow"); person.see("Shell"); self.take("5-running")
             if look != "large":
-                person.open_notice(); self.take("6-notification")
+                person.open_notices(); self.take("6-notification")
                 self.host.shell("cmd", "statusbar", "collapse"); self.launch()
             person.tap("Stop everything"); person.see("Nothing is running"); self.take("7-stopped")
             self.ended(helper, "HELPER ended refused stopped")
@@ -365,8 +356,6 @@ def main():
             except Refused as problem:
                 problems.append(str(problem))
                 print("FAILED", type(part).__name__, problem, file=sys.stderr, flush=True)
-                shown = [(n.get("package"), w) for n in part.person.nodes() for w in part.person.words(n) if not w.startswith("Code ")]
-                print("On screen:", shown[:60], file=sys.stderr, flush=True)
                 pictures.take("failed-" + type(part).__name__)
                 host.shell("cmd", "statusbar", "collapse")
         require(not problems, "; ".join(problems))

@@ -127,20 +127,20 @@ private val short: Boolean @Composable @ReadOnlyComposable get() = LocalConfigur
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.weight(1f).widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, top = 16.dp), content = content)
-            Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(24.dp, 12.dp, 24.dp, 20.dp),
+            Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(24.dp, 12.dp, 24.dp, 20.dp).height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), content = actions)
         }
     }
 }
 
 @Composable private fun RowScope.Filled(colors: HelperColors, label: String, onClick: () -> Unit) =
-    Button(onClick, Modifier.weight(1f).heightIn(min = 64.dp), shape = RoundedCornerShape(32.dp),
+    Button(onClick, Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp), shape = RoundedCornerShape(32.dp),
         colors = ButtonDefaults.buttonColors(containerColor = colors.mint, contentColor = colors.onMint)) {
         Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 
 @Composable private fun RowScope.Outlined(colors: HelperColors, label: String, enabled: Boolean = true, onClick: () -> Unit) =
-    OutlinedButton(onClick, Modifier.weight(1f).heightIn(min = 64.dp), enabled = enabled, shape = RoundedCornerShape(32.dp),
+    OutlinedButton(onClick, Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp), enabled = enabled, shape = RoundedCornerShape(32.dp),
         border = BorderStroke(2.dp, if (enabled) colors.mint else colors.track),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.mint, disabledContentColor = colors.soft)) {
         Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -154,7 +154,7 @@ private val short: Boolean @Composable @ReadOnlyComposable get() = LocalConfigur
     Column(Modifier.fillMaxWidth().drawBehind {
         val side = 14.dp.toPx()
         drawRoundRect(colors.mint, Offset(-side, size.height - 14.dp.toPx()), Size(size.width + 2 * side, 14.dp.toPx()), CornerRadius(7.dp.toPx()))
-    }.padding(bottom = 16.dp).heightIn(min = 118.dp)
+    }.padding(bottom = 16.dp).heightIn(min = if (short) 100.dp else 118.dp)
         .background(HelperColors.Screen, RoundedCornerShape(18.dp)).border(4.dp, colors.mint, RoundedCornerShape(18.dp))
         .padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
 }
@@ -163,7 +163,7 @@ private val short: Boolean @Composable @ReadOnlyComposable get() = LocalConfigur
     Text(text, color = color, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp)
 
 @Composable private fun Stop(colors: HelperColors, title: String, value: String, done: Boolean, onClick: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth().heightIn(min = if (short) 68.dp else 104.dp).drawBehind {
+    Row(Modifier.fillMaxWidth().heightIn(min = if (short) 80.dp else 104.dp).drawBehind {
         cable(colors.cable, 0f)
         val middle = Offset(Lane.toPx(), center.y)
         drawCircle(colors.cable, 19.dp.toPx(), middle)
@@ -224,7 +224,7 @@ private val short: Boolean @Composable @ReadOnlyComposable get() = LocalConfigur
 }
 
 @Composable private fun CodeText(code: String, size: Dp, color: Color, strike: Color?) {
-    val text = size.coerceAtMost(if (short) 76.dp else 112.dp).asFixedText()
+    val text = size.coerceAtMost(if (short) 76.dp else 100.dp).asFixedText()
     val spoken = if (strike == null) "Code " + code.toList().joinToString(" ") else "The code no longer works"
     Column(Modifier.padding(top = 16.dp, bottom = 12.dp).clearAndSetSemantics { contentDescription = spoken }) {
         code.chunked(HelperGate.CODE_LENGTH / 2).forEach { part ->
@@ -258,7 +258,7 @@ private val short: Boolean @Composable @ReadOnlyComposable get() = LocalConfigur
                     style = TextStyle(fontFeatureSettings = "tnum"))
             }
         }
-        Box(Modifier.fillMaxWidth().heightIn(min = if (short) 76.dp else 112.dp).drawBehind {
+        Box(Modifier.fillMaxWidth().heightIn(min = if (short) 76.dp else 92.dp).drawBehind {
             cable(colors.cable, 40.dp.toPx())
             val dash = 12.dp.toPx()
             drawLine(colors.onCable, Offset(Lane.toPx(), 56.dp.toPx()), Offset(Lane.toPx(), size.height), 4.dp.toPx(), StrokeCap.Round,
@@ -437,7 +437,7 @@ internal enum class HelperTime(val label: String, val millis: Long) {
             Text(detail, Modifier.padding(top = 6.dp), fontSize = 18.sp, lineHeight = 26.sp)
             CodeText(code, size, colors.struck, colors.stop)
         }
-        Box(Modifier.fillMaxWidth().heightIn(min = if (short) 76.dp else 112.dp).drawBehind {
+        Box(Modifier.fillMaxWidth().heightIn(min = if (short) 76.dp else 92.dp).drawBehind {
             cable(colors.cable, 64.dp.toPx())
             plug(colors.cable, Lane.toPx(), 22.dp.toPx())
         }.padding(start = 96.dp), contentAlignment = Alignment.CenterStart) {
