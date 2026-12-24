@@ -38,11 +38,15 @@ class OtherRun : Instrumentation() {
         uiAutomation.serviceInfo = uiAutomation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
         val until = SystemClock.uptimeMillis() + 15_000
         while (SystemClock.uptimeMillis() < until) {
-            val button = uiAutomation.windows.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }
-                .flatMap { it.findAccessibilityNodeInfosByText(text) }.firstOrNull { it.isClickable }
+            val button = notifications().firstOrNull { it.isClickable && it.text?.toString().equals(text, ignoreCase = true) }
             if (button != null) return if (button.performAction(AccessibilityNodeInfo.ACTION_CLICK)) "pressed" else "press failed"
             SystemClock.sleep(300)
         }
-        return "not found in " + uiAutomation.windows.map { it.root?.packageName }
+        return "not found in " + notifications().mapNotNull { it.text }
     }
+
+    private fun notifications() = uiAutomation.windows.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }.flatMap(::all)
+
+    private fun all(node: AccessibilityNodeInfo): List<AccessibilityNodeInfo> =
+        listOf(node) + (0 until node.childCount).mapNotNull(node::getChild).flatMap(::all)
 }
