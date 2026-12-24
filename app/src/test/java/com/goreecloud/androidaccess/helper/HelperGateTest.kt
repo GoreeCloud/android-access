@@ -173,17 +173,6 @@ class HelperGateTest {
         assertEquals("lost", ended()?.reason)
     }
 
-    @Test fun helperCanLeaveButOnlyItsOwnSession() {
-        val old = join()
-        val session = joinAllowed()
-        refused("no-session") { gate.leave(shell, old) }
-        refused("not-shell-user") { gate.leave(10_123, session) }
-        assertEquals(HelperPhase.RUNNING, gate.status().phase)
-        gate.leave(shell, session)
-        assertEquals("lost", ended()?.reason)
-        refused("lost") { gate.next(shell, session, 0) }
-    }
-
     @Test fun workIsAnsweredOnceAndKept() {
         val session = joinAllowed()
         val (work, result) = perform(read, session)

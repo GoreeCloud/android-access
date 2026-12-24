@@ -17,7 +17,7 @@ So the ADB connection only starts the helper. It is not trusted for anything els
 5. The helper gets a new session value. It is needed for every later call, along with the user ID.
 6. The helper waits. Nothing is read until the person allows it.
 
-The helper runs only the operations listed in `HelperOperation.kt`. Each has a fixed command, a strict answer and a time limit. While a command runs, the helper keeps asking whether it is still wanted. If not, it ends that command on the device. If its input closes, because the computer's command ended, it stops and tells the app.
+The helper runs only the operations listed in `HelperOperation.kt`. Each has a fixed command, a strict answer and a time limit. While a command runs, the helper keeps asking whether it is still wanted. If not, it ends that command on the device. If its input closes, because the computer's command ended, the helper stops at once. The app notices within 15 seconds.
 
 ## What is tested
 

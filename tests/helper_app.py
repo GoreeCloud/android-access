@@ -254,7 +254,7 @@ class Flow:
         helper = self.allowed()
         helper.stop()  # Ends only the computer's side, like closing its terminal.
         host.until(False, RUNNING)
-        person.see("Nothing is running", 10)
+        person.see("Nothing is running", 40)  # The app notices when the helper stops answering.
         person.tap("Done")
         self.passed("closing_the_computers_command_stops_it")
 
