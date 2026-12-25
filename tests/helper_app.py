@@ -241,17 +241,20 @@ class Flow:
         person.tap("Done"); person.see("Connect your computer")
         self.passed("stop_from_any_screen")
 
-        helper = self.allowed()
-        self.until_notice(True)
-        person.open_notices()
-        # Two words with a space, so quote them for the shell on the device.
-        host.ask_other("pressed", "-e", "press", "'Stop everything'")
-        host.shell("cmd", "statusbar", "collapse")
-        self.ended(helper, "HELPER ended refused stopped")
-        self.launch()
-        person.see("Nothing is running"); person.tap("Start again")
-        person.see("USB debugging"); person.tap("Not now")
-        self.passed("stop_from_the_notification")
+        if HIDES_DEBUGGING:
+            print("stop_from_the_notification not checked: this image has no notification panel", flush=True)
+        else:
+            helper = self.allowed()
+            self.until_notice(True)
+            person.open_notices()
+            # Two words with a space, so quote them for the shell on the device.
+            host.ask_other("pressed", "-e", "press", "'Stop everything'")
+            host.shell("cmd", "statusbar", "collapse")
+            self.ended(helper, "HELPER ended refused stopped")
+            self.launch()
+            person.see("Nothing is running"); person.tap("Start again")
+            person.see("USB debugging"); person.tap("Not now")
+            self.passed("stop_from_the_notification")
 
         host.shell("appwidget", "grantbind", "--package", OTHER, "--user", "0")
         helper = self.allowed()
@@ -403,6 +406,12 @@ class Pictures(Flow):
             person.see("Wrong code"); self.take("8-refused")
 
 
+def dropped(host, since):
+    """True if the emulator's ADB service lost the computer after [since]. That ends every helper, and no app can cause it."""
+    last = host.shell("logcat", "-d", "-s", "adbd", "|", "grep", "'connection terminated'", "|", "tail", "-1")
+    return last[:14] >= since if last else False
+
+
 def connection(host):
     return " ".join(host.shell("ps", "-A", "-o", "PID,STIME,NAME", "|", "grep", "-w", "adbd").split())
 
@@ -432,20 +441,28 @@ def main():
         print("The emulator's ADB service:", started, flush=True)
         if HIDES_DEBUGGING: print("No pictures: this image cannot draw the screen for a screen capture", flush=True)
         for part in (Flow(host),) if HIDES_DEBUGGING else (pictures, Flow(host)):
+            since = host.shell("date", "'+%m-%d %H:%M:%S'")
             try:
-                results.update(part.run() or {})
+                try:
+                    results.update(part.run() or {})
+                except Refused as problem:
+                    # Repeated once, and only with this proof. Every other failure counts at once.
+                    if not isinstance(part, Flow) or not dropped(host, since): raise
+                    print("The emulator lost its connection during:", problem, "- running this part again", flush=True)
+                    for helper in host.helpers: helper.stop()
+                    host.shell("cmd", "statusbar", "collapse")
+                    results.update(Flow(host).run() or {})
             except Refused as problem:
                 problems.append(str(problem))
                 print("FAILED", type(part).__name__, problem, file=sys.stderr, flush=True)
                 traceback.print_exc()  # Only source lines, so no code or text from the screen.
                 try:
-                    # A new process number means that the emulator dropped every connection, which no app can do.
                     print("The emulator's ADB service now:", connection(host), "; at the start:", started, file=sys.stderr, flush=True)
                     print(host.shell("logcat", "-d", "-t", "15", "-s", "adbd"), file=sys.stderr, flush=True)
+                    if not HIDES_DEBUGGING: pictures.take("failed-" + type(part).__name__)
+                    host.shell("cmd", "statusbar", "collapse")
                 except Refused as lost:
                     print("The emulator does not answer:", lost, file=sys.stderr, flush=True)
-                pictures.take("failed-" + type(part).__name__)
-                host.shell("cmd", "statusbar", "collapse")
             host.shell("settings", "put", "system", "font_scale", "1.0")
         require(not problems, "; ".join(problems))
         host.shell("dumpsys", "battery", "reset")
