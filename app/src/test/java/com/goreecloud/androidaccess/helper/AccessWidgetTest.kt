@@ -19,6 +19,7 @@ class AccessWidgetTest {
 
     @Test fun theLargestSizeThatFitsIsUsed() {
         assertEquals(WidgetSize.WIDE, widgetSize(342, 164))
+        assertEquals("Stop everything would be cut here", WidgetSize.SMALL, widgetSize(270, 164))
         assertEquals(WidgetSize.SMALL, widgetSize(164, 164))
         assertEquals(WidgetSize.SLIM, widgetSize(342, 76))
         assertEquals(WidgetSize.TINY, widgetSize(120, 60))

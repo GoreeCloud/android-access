@@ -30,8 +30,8 @@ internal fun widgetState(setUp: Boolean, phase: HelperPhase) = when {
     else -> WidgetState.NOTHING
 }
 
-/** [TINY] has room for one thing only: the button when there is one. */
-internal enum class WidgetSize(val width: Float, val height: Float) { TINY(40f, 40f), SLIM(220f, 40f), SMALL(110f, 110f), WIDE(250f, 110f) }
+/** [TINY] has room for one thing only: the button when there is one. [WIDE] starts where "Stop everything" fits. */
+internal enum class WidgetSize(val width: Float, val height: Float) { TINY(40f, 40f), SLIM(220f, 40f), SMALL(110f, 110f), WIDE(300f, 110f) }
 
 /** The largest one that fits, as newer Android versions choose it by themselves. */
 internal fun widgetSize(width: Int, height: Int) =
@@ -102,7 +102,8 @@ private class Look(
     fun draw(context: Context, size: WidgetSize, state: WidgetState, leftMillis: Long): RemoteViews {
         val flat = size == WidgetSize.SLIM || size == WidgetSize.TINY
         val wide = size == WidgetSize.WIDE
-        val large = wide && state == WidgetState.RUNNING && context.resources.configuration.fontScale >= 1.5f
+        val largeWords = context.resources.configuration.fontScale > 1.15f
+        val large = wide && state == WidgetState.RUNNING && largeWords
         val button = state != WidgetState.NOTHING
         val views = RemoteViews(context.packageName, when (state) {
             WidgetState.NOTHING -> if (flat) R.layout.widget_slim_idle else if (wide) R.layout.widget_wide_idle else R.layout.widget_small_idle
@@ -140,8 +141,8 @@ private class Look(
             views.setTextColor(R.id.widget_button_text, (if (stops) colors.onStop else if (answers) colors.onCable else colors.onMint).toArgb())
             views.setTextViewText(R.id.widget_button_text, context.getString(when {
                 stops -> if (wide) R.string.widget_stop else R.string.widget_stop_short
-                answers -> if (wide) R.string.widget_answer else R.string.widget_answer_short
-                else -> if (wide) R.string.widget_open else R.string.widget_open_short
+                answers -> if (wide && !largeWords) R.string.widget_answer else R.string.widget_answer_short
+                else -> if (wide && !largeWords) R.string.widget_open else R.string.widget_open_short
             }))
             if (stops) views.setTextViewCompoundDrawablesRelative(R.id.widget_button_text, square, 0, 0, 0)
             views.setOnClickPendingIntent(R.id.widget_button,
