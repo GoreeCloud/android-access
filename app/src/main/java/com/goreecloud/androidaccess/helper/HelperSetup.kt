@@ -5,18 +5,23 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.Build
 import android.provider.Settings
 
-/** What this phone reports about the two things a person has to do first. */
-internal data class HelperSetup(val debugging: Boolean = false, val cable: Boolean = false) {
-    val ready get() = debugging && cable
+/** What this phone reports about the two things a person has to do first. [debugging] is null when Android does not say. */
+internal data class HelperSetup(val debugging: Boolean? = false, val cable: Boolean = false) {
+    /** A code does nothing without USB debugging, so not knowing is no reason to hold it back. */
+    val ready get() = debugging != false && cable
 
     companion object {
+        /** Since its September 2026 update, Android 17 tells every app 0, also when USB debugging is on. */
+        fun debugging(setting: Int, sdk: Int): Boolean? = if (setting == 1) true else if (sdk >= 37) null else false
+
         fun read(context: Context): HelperSetup {
             val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val plugged = battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
             return HelperSetup(
-                Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1,
+                debugging(Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0), Build.VERSION.SDK_INT),
                 // A computer can look like a charger, so either kind of cable counts.
                 plugged == BatteryManager.BATTERY_PLUGGED_USB || plugged == BatteryManager.BATTERY_PLUGGED_AC)
         }

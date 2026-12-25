@@ -9,10 +9,12 @@ android {
         applicationId = "com.goreecloud.androidaccess"
         minSdk = 30
         targetSdk = 37
-        versionCode = 26
-        versionName = "0.1.0-alpha.26"
+        versionCode = 27
+        versionName = "0.1.0-alpha.27"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    // Compressed code makes the file about a third of its size. The build store takes files up to 32 MiB.
+    packaging { dex { useLegacyPackaging = true } }
     buildFeatures { compose = true; buildConfig = true }
     // The same helper code runs in the app and in the test lab.
     sourceSets { getByName("main") { kotlin.srcDir("../helper-shared/src") } }
