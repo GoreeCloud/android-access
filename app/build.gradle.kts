@@ -9,8 +9,8 @@ android {
         applicationId = "com.goreecloud.androidaccess"
         minSdk = 30
         targetSdk = 37
-        versionCode = 27
-        versionName = "0.1.0-alpha.27"
+        versionCode = 28
+        versionName = "0.1.0-alpha.28"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     // Compressed code makes the file about a third of its size. The build store takes files up to 32 MiB.
