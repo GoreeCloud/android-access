@@ -52,7 +52,7 @@ def main():
                 dimensions = re.findall(r"(\d+)x(\d+)", size)
                 if dimensions:
                     w, h = map(int, dimensions[-1])
-                    adb("shell", "input", "swipe", str(w//2), str(h*3//4), str(w//2), str(h//3), "350")
+                    adb("shell", "input", "swipe", str(w//2), str(h*3//5), str(w//2), str(h//4), "350")  # Above the buttons that stay in place.
             time.sleep(0.5)
         # Do not print other apps' UI text.
         print("Packages observed:", sorted({n.get("package", "") for n in last}), flush=True)

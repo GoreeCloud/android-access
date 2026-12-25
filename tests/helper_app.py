@@ -326,7 +326,7 @@ class Pictures(Flow):
         person = self.person
         def back(): self.host.shell("input", "keyevent", "KEYCODE_BACK"); time.sleep(0.6)
         def down(times=1):
-            for _ in range(times): self.host.shell("input", "swipe", "540", "1300", "540", "500", "300")
+            for _ in range(times): self.host.shell("input", "swipe", "540", "1100", "540", "400", "300")
             time.sleep(0.6)
         person.see("Nothing has access"); self.take("a-home")
         person.tap("Apps"); person.see("Start practice"); self.take("b-apps-start")
