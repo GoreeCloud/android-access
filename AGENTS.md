@@ -7,6 +7,7 @@ Android Access is a native Android-only development project; the protected main 
 - Source manifest: `python3 tests/manifest_contract.py`.
 - Decode the debug APK with SDK apkanalyzer and pipe to `python3 tests/apk_contract.py` with pipefail.
 - Evidence tool: see docs/RUNTIME-EVIDENCE.md.
+- Screens: reuse `Look.kt` and `helper/HelperScreens.kt`. No cards or panels. Solid cable means real access, dotted means practice. Look at the `helper-screens` pictures of the hosted run after any visual change.
 - Helper: `python3 tests/helper_lab_contract.py`; `tests/helper_lab.py` and `tests/helper_app.py` run only on the hosted emulator.
 - Runtime smoke: explicit disposable emulator only; see tests/emulator_smoke.py and the hosted workflow. No physical device mutation without separately verified device scope.
 - Validate workflow changes with actionlint and shell syntax checks.
