@@ -324,6 +324,12 @@ class Pictures(Flow):
     def pages(self, look):
         """Every page outside the helper."""
         person = self.person
+        def reach(text):
+            # A swipe goes less far on a busy emulator, and large words make the page longer.
+            for _ in range(8):
+                if person.look(text): return
+                down()
+            person.see(text)
         def back(): self.host.shell("input", "keyevent", "KEYCODE_BACK"); time.sleep(0.6)
         def down(times=1):
             for _ in range(times): self.host.shell("input", "swipe", "540", "1100", "540", "400", "300")
@@ -339,14 +345,14 @@ class Pictures(Flow):
         person.tap("Activity"); person.see("Activity"); self.take("g-activity")
         person.tap("Apps"); person.tap("Lock"); person.see("Locked"); self.take("h-locked"); person.tap("Unlock")
         person.tap("Tools"); person.see("All good"); self.take("i-tools")
-        down()
+        down(); reach("Start without a computer")
         person.tap("Start without a computer"); person.see("Not possible yet"); self.take("j-without-computer"); person.tap("Back")
-        person.tap("Settings"); person.see("Look"); self.take("k-settings"); down(3); self.take("l-settings-end")
+        person.tap("Settings"); person.see("Look"); self.take("k-settings"); down(3); reach("See the setup guide again"); self.take("l-settings-end")
         person.tap("See the setup guide again")
         for step in "123":
             person.see(f"Step {step} of 3"); self.take(f"m-setup-{step}")
             person.tap("Continue" if step != "3" else "Skip")
-        person.tap("Settings"); person.see("Look"); down(3); person.tap("Support"); person.see("Report a bug"); self.take("n-support")
+        person.tap("Settings"); person.see("Look"); down(3); reach("Support"); person.tap("Support"); person.see("Report a bug"); self.take("n-support")
         person.tap("Report a bug"); person.see("In a few words"); self.take("o-report"); back(); person.see("Report a security problem")
         person.tap("Back"); person.tap("Home")
 
