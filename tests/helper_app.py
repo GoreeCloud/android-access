@@ -327,7 +327,7 @@ class Pictures(Flow):
         def reach(text):
             # A swipe goes less far on a busy emulator, and large words make the page longer.
             for _ in range(8):
-                if person.look(text): return
+                if person.look(text) is not None: return
                 down()
             person.see(text)
         def back(): self.host.shell("input", "keyevent", "KEYCODE_BACK"); time.sleep(0.6)
