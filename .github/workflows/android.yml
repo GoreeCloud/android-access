@@ -81,6 +81,7 @@ jobs:
     timeout-minutes: 60
     env:
       ANDROID_ACCESS_API: '36'
+      ANDROID_ACCESS_IMAGE: pictures
       SYSTEM_IMAGE: system-images;android-36;default;x86_64
       EMULATOR_MEMORY: '2048'
     steps: &emulator-steps
@@ -157,7 +158,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: helper-screens-${{ env.ANDROID_ACCESS_API }}-${{ github.run_attempt }}
+          name: helper-screens-${{ env.ANDROID_ACCESS_API }}-${{ env.ANDROID_ACCESS_IMAGE }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/helper-screens/
           if-no-files-found: ignore
           retention-days: 1
@@ -165,18 +166,26 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: android-runtime-failure-${{ env.ANDROID_ACCESS_API }}-${{ github.run_attempt }}
+          name: android-runtime-failure-${{ env.ANDROID_ACCESS_API }}-${{ env.ANDROID_ACCESS_IMAGE }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/android-access-qa/failure-foreground.txt
           if-no-files-found: ignore
           retention-days: 1
   android-runtime-17:
-    # The same steps on Android 17 after its September 2026 update, which hides from apps whether USB debugging is on.
+    # The same steps on Android 17. Its newest image hides from apps whether USB debugging is on, as real phones do
+    # since September 2026, but it cannot take pictures. The other image can.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: pictures, image: 'android-37.1;google_apis_ps16k' }
+          - { kind: hidden-debugging, image: 'android-37.2;aosp_atd' }
     env:
       ANDROID_ACCESS_API: '37'
-      SYSTEM_IMAGE: system-images;android-37.1;google_apis_ps16k;x86_64
+      ANDROID_ACCESS_IMAGE: ${{ matrix.kind }}
+      SYSTEM_IMAGE: system-images;${{ matrix.image }};x86_64
       EMULATOR_MEMORY: '4096'
     steps: *emulator-steps

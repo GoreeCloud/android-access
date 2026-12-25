@@ -13,4 +13,4 @@
 - Opening Android's settings or a link from the app also counts as leaving.
 - "Always allow" and "Block" are unchanged.
 
-This was found by running the emulator tests on Android 17, which is now part of every check. Android 16 stays too.
+This was found by running the emulator tests on Android 17. They are now part of every check, on two images. One hides from apps whether USB debugging is on, as real phones do, but cannot take pictures. The other can. Android 16 stays too.

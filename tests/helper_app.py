@@ -16,7 +16,7 @@ import traceback
 import xml.etree.ElementTree as ET
 
 from helper_lab import HELPER, OTHER, Host
-from host_transport import API, SERIAL, Refused, Session, platform_tools, require
+from host_transport import API, HIDES_DEBUGGING, SERIAL, Refused, Session, platform_tools, require
 from ui_hierarchy import system_dialog_wait
 
 APP = "com.goreecloud.androidaccess"
@@ -180,8 +180,8 @@ class Flow:
 
         person.tap("Connect your computer")
         person.see("USB debugging"); person.see("Plug it in")
-        # Android 17 tells every app that USB debugging is off, although this emulator has it on.
-        person.see("On" if API < 37 else "Check it")
+        # The emulator has it on. An image that hides that must not make the app say it is off.
+        person.see("Check it" if HIDES_DEBUGGING else "On")
         require(person.look("Get my code") is None, "a code was offered without a cable")
         self.plug(True)
         person.see("Connected"); person.tap("Get my code")
@@ -403,6 +403,10 @@ class Pictures(Flow):
             person.see("Wrong code"); self.take("8-refused")
 
 
+def connection(host):
+    return " ".join(host.shell("ps", "-A", "-o", "PID,STIME,NAME", "|", "grep", "-w", "adbd").split())
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--other", required=True, type=Path)
@@ -424,13 +428,22 @@ def main():
         pictures = Pictures(host, args.pictures)
         results, problems = {}, []
         # Pictures first: they help a person see what went wrong in the rest.
-        for part in (pictures, Flow(host)):
+        started = connection(host)
+        print("The emulator's ADB service:", started, flush=True)
+        if HIDES_DEBUGGING: print("No pictures: this image cannot draw the screen for a screen capture", flush=True)
+        for part in (Flow(host),) if HIDES_DEBUGGING else (pictures, Flow(host)):
             try:
                 results.update(part.run() or {})
             except Refused as problem:
                 problems.append(str(problem))
                 print("FAILED", type(part).__name__, problem, file=sys.stderr, flush=True)
                 traceback.print_exc()  # Only source lines, so no code or text from the screen.
+                try:
+                    # A new process number means that the emulator dropped every connection, which no app can do.
+                    print("The emulator's ADB service now:", connection(host), "; at the start:", started, file=sys.stderr, flush=True)
+                    print(host.shell("logcat", "-d", "-t", "15", "-s", "adbd"), file=sys.stderr, flush=True)
+                except Refused as lost:
+                    print("The emulator does not answer:", lost, file=sys.stderr, flush=True)
                 pictures.take("failed-" + type(part).__name__)
                 host.shell("cmd", "statusbar", "collapse")
             host.shell("settings", "put", "system", "font_scale", "1.0")

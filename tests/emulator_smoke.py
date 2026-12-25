@@ -6,6 +6,7 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 
+from host_transport import HIDES_DEBUGGING
 from ui_hierarchy import ancestry, blank_capture, dark_status_icons, effectively_enabled, labelled_choice, system_dialog_wait
 
 PKG = "com.goreecloud.androidaccess"
@@ -97,6 +98,9 @@ def main():
             time.sleep(0.5)
         raise AssertionError("Status bar icons do not suit the app when " + when)
     def check_capture(blocked, when):
+        if HIDES_DEBUGGING:
+            print("Screen capture", when, "not checked: this image cannot draw it", flush=True)
+            return
         for _ in range(6):
             try:
                 right = blank_capture(adb("exec-out", "screencap")) == blocked
