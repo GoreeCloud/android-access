@@ -339,12 +339,11 @@ internal enum class HelperTime(val label: String, val millis: Long) {
             Readable(com.goreecloud.androidaccess.R.drawable.ic_helper_key, "Its own access level", colors)
         }
         Text("It can't touch", Modifier.padding(top = if (short) 20.dp else 32.dp, bottom = 14.dp), color = colors.soft, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-        Row(Modifier.fillMaxWidth()) {
-            Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_settings, "Settings", colors)
-            Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_apps, "Apps", colors)
-            Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_files, "Files", colors)
-            Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_messages, "Messages", colors)
-        }
+        listOf(com.goreecloud.androidaccess.R.drawable.ic_blocked_settings to "Settings", com.goreecloud.androidaccess.R.drawable.ic_blocked_apps to "Apps",
+            com.goreecloud.androidaccess.R.drawable.ic_blocked_files to "Files", com.goreecloud.androidaccess.R.drawable.ic_blocked_messages to "Messages")
+            .chunked(if (com.goreecloud.androidaccess.largeWords) 2 else 4).forEachIndexed { line, pictures ->
+                Row(Modifier.fillMaxWidth().padding(top = if (line == 0) 0.dp else 14.dp)) { pictures.forEach { (picture, name) -> Blocked(picture, name, colors) } }
+            }
         Row(Modifier.fillMaxWidth().padding(top = if (short) 20.dp else 32.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Stops by itself after", Modifier.weight(1f), color = colors.soft, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             Text(time.label, color = colors.cableText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
