@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -64,13 +65,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The icon's own colors: deep green, mint and the amber cable. */
+/** The icon's own colors: deep green, mint and the amber cable. The whole app uses them. */
 internal class HelperColors(
     val ground: Color, val text: Color, val soft: Color, val track: Color,
     val mint: Color, val onMint: Color, val mintTrack: Color,
     val cable: Color, val onCable: Color, val cableText: Color,
     val stop: Color, val onStop: Color, val struck: Color,
 ) {
+    /** The same colors with the person's own accent in place of the icon's green. */
+    fun with(accent: Color, onAccent: Color) = HelperColors(ground, text, soft, track, accent, onAccent, lerp(accent, onAccent, .35f),
+        cable, onCable, cableText, stop, onStop, struck)
+
     companion object {
         val Dark = HelperColors(Color(0xFF152724), Color(0xFFF1F7F4), Color(0xFFB9CCC5), Color(0xFF34504A),
             Color(0xFFA7DEC6), Color(0xFF14261F), Color(0xFF74B399), Color(0xFFF0B75E), Color(0xFF2B1B00), Color(0xFFF0B75E),
@@ -90,14 +95,14 @@ internal class HelperColors(
 
 private const val COMMAND = "ucli android-access start"
 private val Lane = 48.dp
-private val Title = TextStyle(fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+internal val Title = TextStyle(fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
 
 /** Large figures are sized to the space, not to the text setting: they are already huge. */
-@Composable private fun Dp.asFixedText() = with(LocalDensity.current) { toSp() }
+@Composable internal fun Dp.asFixedText() = with(LocalDensity.current) { toSp() }
 
 // The cable, drawn the same way everywhere.
 
-private fun DrawScope.phone(color: Color, glyph: Color, check: Boolean) {
+internal fun DrawScope.phone(color: Color, glyph: Color, check: Boolean) {
     drawRoundRect(color, Offset(0f, 0f), Size(96.dp.toPx(), 164.dp.toPx()), CornerRadius(24.dp.toPx()))
     val u = 1.dp.toPx()
     fun line(vararg p: Float) = drawPath(Path().apply {
@@ -111,7 +116,7 @@ private fun DrawScope.phone(color: Color, glyph: Color, check: Boolean) {
 }
 
 /** A plug pointing up, its tip at [tip]. */
-private fun DrawScope.plug(color: Color, x: Float, tip: Float) {
+internal fun DrawScope.plug(color: Color, x: Float, tip: Float) {
     drawRoundRect(color, Offset(x - 11.dp.toPx(), tip), Size(22.dp.toPx(), 28.dp.toPx()), CornerRadius(3.dp.toPx()))
     drawRoundRect(color, Offset(x - 22.dp.toPx(), tip + 22.dp.toPx()), Size(44.dp.toPx(), 38.dp.toPx()), CornerRadius(10.dp.toPx()))
 }
@@ -120,9 +125,9 @@ private fun DrawScope.cable(color: Color, from: Float, to: Float = size.height, 
     drawLine(color, Offset(x, from), Offset(x, to), 10.dp.toPx())
 
 /** True on a short phone, where drawings get smaller so the words and buttons still fit. */
-private val short: Boolean @Composable @ReadOnlyComposable get() = LocalConfiguration.current.screenHeightDp < 760
+internal val short: Boolean @Composable @ReadOnlyComposable get() = LocalConfiguration.current.screenHeightDp < 760
 
-@Composable private fun Wizard(colors: HelperColors, actions: @Composable RowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun Wizard(colors: HelperColors, actions: @Composable RowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxSize(), color = colors.ground, contentColor = colors.text) {
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.weight(1f).widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState())
@@ -133,20 +138,20 @@ private val short: Boolean @Composable @ReadOnlyComposable get() = LocalConfigur
     }
 }
 
-@Composable private fun RowScope.Filled(colors: HelperColors, label: String, onClick: () -> Unit) =
+@Composable internal fun RowScope.Filled(colors: HelperColors, label: String, onClick: () -> Unit) =
     Button(onClick, Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp), shape = RoundedCornerShape(32.dp),
         colors = ButtonDefaults.buttonColors(containerColor = colors.mint, contentColor = colors.onMint)) {
         Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 
-@Composable private fun RowScope.Outlined(colors: HelperColors, label: String, enabled: Boolean = true, onClick: () -> Unit) =
+@Composable internal fun RowScope.Outlined(colors: HelperColors, label: String, enabled: Boolean = true, onClick: () -> Unit) =
     OutlinedButton(onClick, Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp), enabled = enabled, shape = RoundedCornerShape(32.dp),
         border = BorderStroke(2.dp, if (enabled) colors.mint else colors.track),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.mint, disabledContentColor = colors.soft)) {
         Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 
-@Composable private fun Heading(text: String, modifier: Modifier = Modifier, style: TextStyle = Title) =
+@Composable internal fun Heading(text: String, modifier: Modifier = Modifier, style: TextStyle = Title) =
     Text(text, modifier.semantics { heading() }, style = style)
 
 /** The computer at the end of the cable. Its screen shows what the real one shows. */
@@ -298,24 +303,24 @@ internal enum class HelperTime(val label: String, val millis: Long) {
     SHORT("10 minutes", 600_000), HOUR("1 hour", 3_600_000), LONG("4 hours", 14_400_000)
 }
 
-/** The plug slides along its cable to one of three times. Each third is one choice. */
-@Composable private fun TimeChoice(colors: HelperColors, time: HelperTime, onTime: (HelperTime) -> Unit) {
+/** The plug slides along its cable to one of a few times. Each part of the cable is one choice. */
+@Composable internal fun TimeChoice(colors: HelperColors, times: List<String>, chosen: Int, onTime: (Int) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth().height(56.dp)) {
-        val third = maxWidth / 3
-        val at by animateDpAsState(third * time.ordinal + third / 2, tween(220), label = "time")
+        val part = maxWidth / times.size
+        val at by animateDpAsState(part * chosen + part / 2, tween(220), label = "time")
         Canvas(Modifier.fillMaxSize()) {
             val y = center.y; val thick = 10.dp.toPx()
             drawLine(colors.track, Offset(thick / 2, y), Offset(size.width - thick / 2, y), thick, StrokeCap.Round)
-            HelperTime.entries.forEach { drawCircle(colors.soft, 3.dp.toPx(), Offset((third * it.ordinal + third / 2).toPx(), y)) }
+            times.indices.forEach { drawCircle(colors.soft, 3.dp.toPx(), Offset((part * it + part / 2).toPx(), y)) }
             val x = at.toPx()
             drawLine(colors.cable, Offset(thick / 2, y), Offset(x, y), thick, StrokeCap.Round)
             drawRoundRect(colors.cable, Offset(x + 14.dp.toPx(), y - 11.dp.toPx()), Size(26.dp.toPx(), 22.dp.toPx()), CornerRadius(3.dp.toPx()))
             drawRoundRect(colors.cable, Offset(x - 22.dp.toPx(), y - 20.dp.toPx()), Size(42.dp.toPx(), 40.dp.toPx()), CornerRadius(11.dp.toPx()))
         }
         Row(Modifier.fillMaxSize().selectableGroup()) {
-            HelperTime.entries.forEach { choice ->
-                Box(Modifier.weight(1f).fillMaxHeight().selectable(time == choice, role = Role.RadioButton) { onTime(choice) }
-                    .semantics { contentDescription = choice.label })
+            times.forEachIndexed { index, label ->
+                Box(Modifier.weight(1f).fillMaxHeight().selectable(index == chosen, role = Role.RadioButton) { onTime(index) }
+                    .semantics { contentDescription = label })
             }
         }
     }
@@ -334,17 +339,16 @@ internal enum class HelperTime(val label: String, val millis: Long) {
             Readable(com.goreecloud.androidaccess.R.drawable.ic_helper_key, "Its own access level", colors)
         }
         Text("It can't touch", Modifier.padding(top = if (short) 20.dp else 32.dp, bottom = 14.dp), color = colors.soft, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-        Row(Modifier.fillMaxWidth()) {
-            Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_settings, "Settings", colors)
-            Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_apps, "Apps", colors)
-            Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_files, "Files", colors)
-            Blocked(com.goreecloud.androidaccess.R.drawable.ic_blocked_messages, "Messages", colors)
-        }
+        listOf(com.goreecloud.androidaccess.R.drawable.ic_blocked_settings to "Settings", com.goreecloud.androidaccess.R.drawable.ic_blocked_apps to "Apps",
+            com.goreecloud.androidaccess.R.drawable.ic_blocked_files to "Files", com.goreecloud.androidaccess.R.drawable.ic_blocked_messages to "Messages")
+            .chunked(if (com.goreecloud.androidaccess.largeWords) 2 else 4).forEachIndexed { line, pictures ->
+                Row(Modifier.fillMaxWidth().padding(top = if (line == 0) 0.dp else 14.dp)) { pictures.forEach { (picture, name) -> Blocked(picture, name, colors) } }
+            }
         Row(Modifier.fillMaxWidth().padding(top = if (short) 20.dp else 32.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Stops by itself after", Modifier.weight(1f), color = colors.soft, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             Text(time.label, color = colors.cableText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
-        TimeChoice(colors, time, onTime)
+        TimeChoice(colors, HelperTime.entries.map { it.label }, time.ordinal) { onTime(HelperTime.entries[it]) }
         Text("Unplugging or restarting the phone stops it too.", Modifier.padding(top = 12.dp, bottom = 8.dp),
             color = colors.soft, fontSize = 16.sp, lineHeight = 24.sp)
     }

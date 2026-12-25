@@ -4,6 +4,7 @@ Development previews only. Nothing here has been released. Dates are when the ch
 
 ## Unreleased
 
+- 2026-12-24: A test-only app stands in for the home screen, so the emulator test can show and use the widget.
 - 2026-12-24: The emulator test uses the real helper as a person would, and keeps pictures of its screens for one day.
 - 2026-12-24: The helper code moved to `helper-shared`, which the app and the test app both build.
 - 2026-12-23: Added a separate, test-only [helper prototype](HELPER-PROTOTYPE.md) for the emulator. It is not part of the app.
@@ -17,6 +18,7 @@ Development previews only. Nothing here has been released. Dates are when the ch
 
 | Version | Date | Change |
 |---|---|---|
+| [Alpha.26](ALPHA26.md) | 2026-12-24 | Finished look for every page, a three-step setup guide, and a widget that shows who has access |
 | [Alpha.25](ALPHA25.md) | 2026-12-24 | Connect a computer by USB to start a read-only helper, with consent, a time limit and Stop everything |
 | [Alpha.24](ALPHA24.md) | 2026-12-23 | Screenshot choices in Settings; screenshots start blocked |
 | [Alpha.23](ALPHA23.md) | 2026-12-23 | Fixes from the full review: labelled choices for screen readers, readable status bar icons, accurate history and notices |

@@ -12,7 +12,8 @@ Nothing on this page is implemented. Each item needs its own security review and
 | 2 | Real Access Timeline | Redacted local history of decisions, with retention controls and export | Redaction rules and a storage review |
 | 3 | Access Connect | Versioned Kotlin and Java SDK with samples | A stable, reviewed interface |
 | 3 | Access Profiles | Reusable least-privilege settings | Access Guard |
-| 3 | Android surfaces | Quick Settings, notifications, widget and shortcuts | Activation |
+| 3 | Android surfaces | Quick Settings and shortcuts. The notification is in [Alpha.25](ALPHA25.md) and the widget in [Alpha.26](ALPHA26.md) | Activation |
+| 3 | AI connection | A GoreeCloud AI server or an OpenRouter key in Settings, once this app has a use for AI | The shared GoreeCloud UI section, and a decision on internet access |
 | 4 | Existing-root support | Optional, only on devices that are already rooted | Separate research and approval |
 
 Capabilities are qualified one at a time: device and package information, permitted package management, permission inspection, settings, diagnostics, and process and storage information.

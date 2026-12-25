@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.SystemClock
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /** The app's side of the helper. It holds the one gate and watches a running session. */
@@ -17,11 +18,33 @@ object HelperHost {
     @Volatile var code = ""
         private set
 
-    /** A new process has no session, so a notification from an old one would be wrong. */
-    fun onProcessStart(context: Context) = HelperNotice.clear(context)
+    private var app: Context? = null
+    private val watching = AtomicBoolean()
+
+    /** A new process has no session, so a notification or widget from an old one would be wrong. */
+    fun onProcessStart(context: Context) {
+        app = context.applicationContext ?: context
+        HelperNotice.clear(context)
+        AccessWidget.refresh(context)
+    }
 
     fun newCode() {
         code = gate.offer()
+        val context = app ?: return
+        // The widget says when a computer waits for an answer.
+        if (watching.compareAndSet(false, true)) thread(name = "helper-offer", isDaemon = true) {
+            var shown = HelperPhase.IDLE
+            try {
+                while (true) {
+                    val phase = gate.status().phase
+                    if (phase != shown) { shown = phase; AccessWidget.refresh(context) }
+                    if (phase == HelperPhase.IDLE || phase == HelperPhase.RUNNING) break
+                    Thread.sleep(300)
+                }
+            } finally {
+                watching.set(false)
+            }
+        }
     }
 
     fun stop(reason: String = "stopped") = gate.stop(reason)
@@ -40,6 +63,8 @@ object HelperHost {
             }
             app.registerReceiver(unplugged, IntentFilter(Intent.ACTION_POWER_DISCONNECTED))
             HelperNotice.show(app, gate.status().leftMillis)
+            AccessWidget.refresh(app)
+            AccessWidget.refreshLater(app, lifetimeMillis)
             try {
                 HelperOperation.entries.forEach(gate::perform)
             } catch (_: Refused) {
@@ -48,6 +73,8 @@ object HelperHost {
             while (gate.status().phase == HelperPhase.RUNNING) Thread.sleep(500)
             app.unregisterReceiver(unplugged)
             HelperNotice.clear(app)
+            AccessWidget.refreshLater(app, null)
+            AccessWidget.refresh(app)
         }
     }
 }

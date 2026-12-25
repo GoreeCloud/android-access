@@ -26,7 +26,8 @@ assert parts[0].attrib == {A + "name": "com.goreecloud.androidaccess.helper.Help
 
 other = manifest("helperlabother")
 assert [x.attrib[A + "name"] for x in other.findall("uses-permission")] == ["android.permission.DUMP"]
-assert not list(other.find("application")), "the other app has no components"
+parts = list(other.find("application"))
+assert [(x.tag, x.attrib[A + "name"], len(x)) for x in parts] == [("activity", ".WidgetWall", 0)], "the other app has only its widget wall"
 
 sources = "".join(p.read_text() for root in ("helperlab/src/main", "helper-shared/src", "app/src/main/java/com/goreecloud/androidaccess")
                   for p in sorted(Path(root).rglob("*.kt")))

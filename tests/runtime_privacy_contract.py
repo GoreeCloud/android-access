@@ -52,10 +52,17 @@ def verify(main, support):
             'KeyboardOptions."<init>":(ILjava/lang/Boolean;IILandroidx/compose/ui/text/input/PlatformImeOptions;Ljava/lang/Boolean;Landroidx/compose/ui/text/intl/LocaleList;ILkotlin/jvm/internal/DefaultConstructorMarker;)V' in init[12][2] and
             "Field ReportKeyboardOptions:Landroidx/compose/foundation/text/KeyboardOptions;" in init[13][2],
             "Expected explicit false auto-correction option")
+    # One shared field with the option, no other text field, and four questions that use it.
     uses = [op for _,op,arg in instructions(support)
             if (op == "getstatic" and "Field ReportKeyboardOptions:" in arg)
-            or (op == "invokestatic" and "OutlinedTextFieldKt.OutlinedTextField:" in arg)]
-    require(uses == ["getstatic","invokestatic"]*4, "Expected four report fields using the shared options")
+            or (op.startswith("invoke") and re.search(r"TextField(Kt)?\.\w*TextField\b", arg))]
+    require(uses == ["getstatic","invokestatic"], "Expected one report field using the shared options")
+    questions = 0
+    for method in re.split(r"(?m)^(?=  \S.*\);$)", support):
+        # The field also calls itself again when Compose redraws it.
+        if not re.search(r" ReportField\b", method.split("\n", 1)[0]):
+            questions += sum(op == "invokestatic" and re.search(r"Method ReportField:", arg) is not None for _,op,arg in instructions(method))
+    require(questions == 4, "Expected four report questions")
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -66,7 +73,7 @@ def main():
         return subprocess.check_output([a.javap, "-c", "-p", "-classpath", str(a.classes), PREFIX+name],
                                        text=True, timeout=30)
     verify(dump("MainActivity"), dump("SupportScreenKt"))
-    print("Compiled privacy contract passed: API 33 guard, false Recents request and screenshot choice before content, four report-field keyboard options")
+    print("Compiled privacy contract passed: API 33 guard, false Recents request and screenshot choice before content, one report field with its keyboard option for four questions")
 
 if __name__ == "__main__":
     main()

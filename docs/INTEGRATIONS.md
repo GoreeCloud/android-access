@@ -4,7 +4,7 @@ None of the six GoreeCloud platform integrations is complete. The app has no int
 
 | Platform | Today | Still needed |
 |---|---|---|
-| GoreeCloud UI | Partial: pinned theme, four palettes and compact navigation ([provenance](GC-UI-SOURCE-PROVENANCE.json)) | Visual and accessibility acceptance |
+| GoreeCloud UI | Partial: pinned theme, four palettes, compact navigation and type scale; the app adds its icon's colors ([provenance](GC-UI-SOURCE-PROVENANCE.json)) | Visual and accessibility acceptance |
 | Mesh | None. The local inspection service is private to this app | A reviewed local service contract |
 | Identity | None, and none needed for offline use | Verified caller identity for real clients |
 | Open Sync | None. Preferences stay on the device | Sync for appearance only. Grants and credentials must never sync |

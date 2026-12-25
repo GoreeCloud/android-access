@@ -6,6 +6,9 @@
         <provider android:authorities="com.goreecloud.androidaccess.helperlab" />
         <provider android:authorities="com.goreecloud.androidaccess.helper" />
     </queries>
-    <application android:allowBackup="false" android:label="Android Access other app" />
+    <application android:allowBackup="false" android:label="Android Access other app">
+        <!-- Stands in for a home screen. The test starts it through ADB, which needs it exported. -->
+        <activity android:name=".WidgetWall" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" tools:ignore="ExportedActivity" />
+    </application>
     <instrumentation android:name=".OtherRun" android:targetPackage="com.goreecloud.androidaccess.helperlabother" />
 </manifest>

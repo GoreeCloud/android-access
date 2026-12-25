@@ -15,11 +15,18 @@ MAIN = """  protected void onCreate(android.os.Bundle);
       20: return
   protected void onResume();
 """
-SUPPORT = """  public static final void SupportScreen();
+SUPPORT = """  public static final void SupportScreen(java.lang.String);
     Code:
-""" + "".join(f"""      {i*6}: getstatic #4 // Field ReportKeyboardOptions:Landroidx/compose/foundation/text/KeyboardOptions;
-      {i*6+3}: invokestatic #5 // Method androidx/compose/material3/OutlinedTextFieldKt.OutlinedTextField:()V
-""" for i in range(4)) + """      24: return
+""" + "".join(f"      {i*3}: invokestatic #5 // Method ReportField:(Ljava/lang/String;)V\n" for i in range(4)) + """      12: return
+  private static final void ReportField(java.lang.String);
+    Code:
+       0: getstatic #4 // Field ReportKeyboardOptions:Landroidx/compose/foundation/text/KeyboardOptions;
+       3: invokestatic #5 // Method androidx/compose/foundation/text/BasicTextFieldKt.BasicTextField:()V
+       6: return
+  private static final kotlin.Unit ReportField$lambda$1(java.lang.String);
+    Code:
+       0: invokestatic #5 // Method ReportField:(Ljava/lang/String;)V
+       3: return
   static {};
     Code:
        0: new #6 // class androidx/compose/foundation/text/KeyboardOptions
@@ -79,8 +86,17 @@ class PrivacyContractTests(unittest.TestCase):
             verify(MAIN, SUPPORT.replace("5: iconst_0", "5: iconst_1"))
 
     def test_report_field_missing_option(self):
-        with self.assertRaisesRegex(ValueError, "four report fields"):
+        with self.assertRaisesRegex(ValueError, "one report field"):
             verify(MAIN, SUPPORT.replace("0: getstatic #4", "0: nop #4", 1))
+
+    def test_another_text_field(self):
+        for name in ("foundation/text/BasicTextFieldKt.BasicTextField", "material3/TextFieldKt.TextField", "material3/OutlinedTextFieldKt.OutlinedTextField"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "one report field"):
+                verify(MAIN, SUPPORT.replace("      12: return", f"      12: invokestatic #7 // Method androidx/compose/{name}:()V", 1))
+
+    def test_question_missing(self):
+        with self.assertRaisesRegex(ValueError, "four report questions"):
+            verify(MAIN, SUPPORT.replace("      9: invokestatic #5", "      9: nop #5", 1))
 
 if __name__ == "__main__":
     unittest.main()

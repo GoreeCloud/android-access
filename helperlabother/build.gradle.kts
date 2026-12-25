@@ -5,7 +5,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "com.goreecloud.androidaccess.helperlabother"
-        minSdk = 30
+        minSdk = 31
         targetSdk = 37
         versionCode = 1
         versionName = "0-test-only"
