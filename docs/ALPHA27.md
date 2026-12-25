@@ -15,4 +15,6 @@ Since its September 2026 update, Android 17 tells every app that USB debugging i
 
 Nothing is less safe. Without USB debugging, no computer can use a code, and every code still lasts two minutes and works once. No permission or dependency was added.
 
+The app's file is also much smaller, because its code is now compressed inside it. The app itself is the same.
+
 This was found on a phone. The hosted emulator runs Android 16, which does not hide the setting, so a unit test covers the new case.
