@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 import xml.etree.ElementTree as ET
 
 from helper_lab import HELPER, OTHER, Host
@@ -129,7 +130,14 @@ class Flow:
         time.sleep(1)
 
     def notice(self):
-        text = self.host.run(("-s", SERIAL, "shell", "dumpsys", "notification", "--noredact"), 30, limit=1 << 22)
+        for attempt in range(3):
+            try:
+                text = self.host.run(("-s", SERIAL, "shell", "dumpsys", "notification", "--noredact"), 30, limit=1 << 22)
+                break
+            except Refused:
+                # Android answers this with an error now and then on a busy emulator. It only reads.
+                if attempt == 2: raise
+                time.sleep(1)
         return any(APP in part and "Helper running" in part for part in text.split("NotificationRecord(")[1:])
 
     def until_notice(self, wanted, seconds=20):
@@ -420,6 +428,7 @@ def main():
             except Refused as problem:
                 problems.append(str(problem))
                 print("FAILED", type(part).__name__, problem, file=sys.stderr, flush=True)
+                traceback.print_exc()  # Only source lines, so no code or text from the screen.
                 pictures.take("failed-" + type(part).__name__)
                 host.shell("cmd", "statusbar", "collapse")
             host.shell("settings", "put", "system", "font_scale", "1.0")

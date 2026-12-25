@@ -30,8 +30,8 @@ internal fun widgetState(setUp: Boolean, phase: HelperPhase) = when {
     else -> WidgetState.NOTHING
 }
 
-/** [TINY] has room for one thing only: the button when there is one. [WIDE] starts where "Stop everything" fits. */
-internal enum class WidgetSize(val width: Float, val height: Float) { TINY(40f, 40f), SLIM(220f, 40f), SMALL(110f, 110f), WIDE(300f, 110f) }
+/** [TINY] has room for one thing only: the button when there is one. [NARROW] leaves out the phone, [SLIM] the word "left". [WIDE] starts where "Stop everything" fits. */
+internal enum class WidgetSize(val width: Float, val height: Float) { TINY(40f, 40f), NARROW(220f, 40f), SLIM(250f, 40f), LONG(290f, 40f), SMALL(110f, 110f), WIDE(300f, 110f) }
 
 /** The largest one that fits, as newer Android versions choose it by themselves. */
 internal fun widgetSize(width: Int, height: Int) =
@@ -100,7 +100,7 @@ private class Look(
     val wideCable: Int, val smallCable: Int, val slimCable: Int,
 ) {
     fun draw(context: Context, size: WidgetSize, state: WidgetState, leftMillis: Long): RemoteViews {
-        val flat = size == WidgetSize.SLIM || size == WidgetSize.TINY
+        val flat = size < WidgetSize.SMALL
         val wide = size == WidgetSize.WIDE
         val largeWords = context.resources.configuration.fontScale > 1.15f
         val large = wide && state == WidgetState.RUNNING && largeWords
@@ -152,7 +152,8 @@ private class Look(
             // Always said in full: a resized widget keeps what the other flat size hid.
             val tiny = size == WidgetSize.TINY
             fun show(id: Int, shown: Boolean) = views.setViewVisibility(id, if (shown) View.VISIBLE else View.GONE)
-            show(R.id.widget_phone, !tiny)
+            show(R.id.widget_phone, size >= WidgetSize.SLIM)
+            if (state == WidgetState.RUNNING) show(R.id.widget_left, size == WidgetSize.LONG)
             show(R.id.widget_middle, !tiny || !button)
             if (!button) show(R.id.widget_cable, !tiny)
             fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()

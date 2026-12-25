@@ -23,7 +23,7 @@ class WidgetWall : Activity() {
         val widget = ComponentName("com.goreecloud.androidaccess", "com.goreecloud.androidaccess.helper.AccessWidget")
         fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
         // Left, top, width and height in dp.
-        for ((left, top, width, height) in listOf(listOf(24, 60, 342, 164), listOf(24, 240, 164, 164), listOf(202, 240, 110, 60), listOf(24, 420, 342, 76), listOf(24, 512, 342, 210))) {
+        for ((left, top, width, height) in listOf(listOf(24, 60, 342, 164), listOf(24, 240, 164, 164), listOf(202, 240, 110, 60), listOf(24, 420, 342, 76), listOf(24, 508, 266, 60), listOf(24, 580, 228, 60))) {
             val id = host.allocateAppWidgetId()
             check(manager.bindAppWidgetIdIfAllowed(id, widget)) { "The test must allow this host first" }
             val view: View = host.createView(applicationContext, id, manager.getAppWidgetInfo(id)).apply {

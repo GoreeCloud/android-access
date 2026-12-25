@@ -21,7 +21,9 @@ class AccessWidgetTest {
         assertEquals(WidgetSize.WIDE, widgetSize(342, 164))
         assertEquals("Stop everything would be cut here", WidgetSize.SMALL, widgetSize(270, 164))
         assertEquals(WidgetSize.SMALL, widgetSize(164, 164))
-        assertEquals(WidgetSize.SLIM, widgetSize(342, 76))
+        assertEquals(WidgetSize.LONG, widgetSize(342, 76))
+        assertEquals("the word left would be squeezed here", WidgetSize.SLIM, widgetSize(266, 76))
+        assertEquals(WidgetSize.NARROW, widgetSize(230, 76))
         assertEquals(WidgetSize.TINY, widgetSize(120, 60))
         assertEquals(WidgetSize.TINY, widgetSize(0, 0))
     }
