@@ -1,6 +1,6 @@
 # Implemented features
 
-Current source: 0.1.0-alpha.28, a development preview. Apps, access and results are made up, except the computer helper, which reads three real details. There is no root service, no client SDK and no release.
+Current source: 0.1.0-alpha.29, a development preview. Apps, access and results are made up, except the computer helper, which reads three real details. There is no root service, no client SDK and no release.
 
 | Feature | What works | Since |
 |---|---|---|

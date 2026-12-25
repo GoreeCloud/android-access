@@ -19,6 +19,7 @@ Development previews only. Nothing here has been released. Dates are when the ch
 
 | Version | Date | Change |
 |---|---|---|
+| [Alpha.29](ALPHA29.md) | 2026-12-25 | "Allow until I leave" ends the moment you leave; emulator tests on Android 17 |
 | [Alpha.28](ALPHA28.md) | 2026-12-25 | The one-row widget fits narrower home screens |
 | [Alpha.27](ALPHA27.md) | 2026-12-25 | Connecting a computer works on Android 17, which no longer tells apps whether USB debugging is on |
 | [Alpha.26](ALPHA26.md) | 2026-12-24 | Finished look for every page, a three-step setup guide, and a widget that shows who has access |

@@ -75,9 +75,17 @@ class MainActivity : ComponentActivity() {
             putBoolean(ScreenPrivacy.HIDE_FROM_RECENTS, choice.hideFromRecents)
         }
     }
+    private fun endTemporaryChoice() {
+        model.screenPrivacy?.let { if (it != it.afterLeaving()) applyScreenPrivacy(it.afterLeaving()) }
+    }
+    /** At once. A busy phone can take seconds to stop the app, and the person may be back by then. */
+    override fun onUserLeaveHint() {
+        endTemporaryChoice()
+        super.onUserLeaveHint()
+    }
     override fun onStop() {
-        // A temporary choice ends when the person leaves, not when the screen turns.
-        if (!isChangingConfigurations) model.screenPrivacy?.let { applyScreenPrivacy(it.afterLeaving()) }
+        // For every other way of leaving, such as the screen turning off. Not when the screen only turns.
+        if (!isChangingConfigurations) endTemporaryChoice()
         super.onStop()
     }
     /** The app has its own light and dark setting, so bar icons must follow it and not the phone's. */
