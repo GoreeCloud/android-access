@@ -191,7 +191,7 @@ internal val short: Boolean @Composable @ReadOnlyComposable get() = LocalConfigu
         Outlined(colors, "Not now", onClick = onClose)
         when {
             setup.ready -> Filled(colors, "Get my code", onCode)
-            setup.debugging -> Outlined(colors, "Plug it in", enabled = false) {}
+            setup.debugging != false -> Outlined(colors, "Plug it in", enabled = false) {}
             else -> Filled(colors, "Open Settings", onSettings)
         }
     }) {
@@ -207,7 +207,7 @@ internal val short: Boolean @Composable @ReadOnlyComposable get() = LocalConfigu
                 Heading("Connect your computer", Modifier.padding(top = 6.dp), Title.copy(fontSize = 32.sp, lineHeight = 36.sp))
             }
         }
-        Stop(colors, "USB debugging", if (setup.debugging) "On" else "Turn on", setup.debugging, if (setup.debugging) null else onSettings)
+        Stop(colors, "USB debugging", when (setup.debugging) { true -> "On"; false -> "Turn on"; null -> "Check it" }, setup.debugging == true, if (setup.debugging == true) null else onSettings)
         Stop(colors, "USB cable", if (setup.cable) "Connected" else "Plug it in", setup.cable, null)
         Box(Modifier.fillMaxWidth().height(if (short) 8.dp else 20.dp).drawBehind { cable(colors.cable, 0f) })
         Computer(colors) {
@@ -411,7 +411,7 @@ internal enum class HelperTime(val label: String, val millis: Long) {
 
 @Composable private fun RunningLimit(colors: HelperColors) = Text("Can only read", color = colors.soft, fontSize = 16.sp)
 
-@Composable internal fun StoppedScreen(colors: HelperColors, end: HelperEnd, debugging: Boolean, onSettings: () -> Unit, onAgain: () -> Unit, onDone: () -> Unit) {
+@Composable internal fun StoppedScreen(colors: HelperColors, end: HelperEnd, debugging: Boolean?, onSettings: () -> Unit, onAgain: () -> Unit, onDone: () -> Unit) {
     Wizard(colors, {
         Outlined(colors, "Start again", onClick = onAgain)
         Filled(colors, "Done", onDone)
@@ -433,8 +433,8 @@ internal enum class HelperTime(val label: String, val millis: Long) {
             Heading("Nothing is running", Modifier.padding(start = 120.dp, top = 44.dp).semantics { liveRegion = LiveRegionMode.Polite })
         }
         Text(HelperWords.summary(end), Modifier.padding(top = 12.dp), fontSize = 22.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium)
-        if (debugging) Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("USB debugging is still on", Modifier.weight(1f), color = colors.soft, fontSize = 16.sp, lineHeight = 24.sp)
+        if (debugging != false) Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (debugging == true) "USB debugging is still on" else "USB debugging may still be on", Modifier.weight(1f), color = colors.soft, fontSize = 16.sp, lineHeight = 24.sp)
             TextButton(onSettings) {
                 Text("Open Settings", color = colors.cableText, fontSize = 16.sp, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
             }
