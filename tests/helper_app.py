@@ -339,7 +339,7 @@ class Pictures(Flow):
         person.tap("Activity"); person.see("Activity"); self.take("g-activity")
         person.tap("Apps"); person.tap("Lock"); person.see("Locked"); self.take("h-locked"); person.tap("Unlock")
         person.tap("Tools"); person.see("All good"); self.take("i-tools")
-        if look == "large": down()
+        down()
         person.tap("Start without a computer"); person.see("Not possible yet"); self.take("j-without-computer"); person.tap("Back")
         person.tap("Settings"); person.see("Look"); self.take("k-settings"); down(3); self.take("l-settings-end")
         person.tap("See the setup guide again")

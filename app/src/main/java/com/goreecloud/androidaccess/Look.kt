@@ -57,9 +57,9 @@ import com.goreecloud.androidaccess.helper.short
     }
 }
 
-/** A drawing in the measures of the approved design, 342 wide. It grows and shrinks with the page. */
+/** A drawing in the measures of the approved design, 342 wide. It shrinks on a short phone, so cables run on past its edge. */
 @Composable internal fun Art(height: Int, modifier: Modifier = Modifier, draw: DrawScope.(unit: Float) -> Unit) {
-    Canvas(modifier.fillMaxWidth(if (short) .82f else 1f).aspectRatio(342f / height)) {
+    Canvas(modifier.fillMaxWidth(if (short) .75f else 1f).aspectRatio(342f / height)) {
         val unit = 1.dp.toPx()
         scale(size.width / (342 * unit), Offset.Zero) { draw(unit) }
     }
@@ -112,7 +112,7 @@ internal fun DrawScope.madeUpApp(client: DemoClient, color: Color, x: Float, y: 
 
 /** The one thing to do on a page. */
 @Composable internal fun MainButton(colors: HelperColors, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
-    Button(onClick, modifier.fillMaxWidth().heightIn(min = 72.dp), enabled = enabled, shape = RoundedCornerShape(36.dp),
+    Button(onClick, modifier.fillMaxWidth().heightIn(min = if (short) 64.dp else 72.dp), enabled = enabled, shape = RoundedCornerShape(36.dp),
         colors = ButtonDefaults.buttonColors(containerColor = colors.mint, contentColor = colors.onMint,
             disabledContainerColor = colors.track, disabledContentColor = colors.soft)) {
         Text(label, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -127,7 +127,7 @@ internal fun DrawScope.madeUpApp(client: DemoClient, color: Color, x: Float, y: 
 /** One fact on one line: a sign, what it is, and how it stands. */
 @Composable internal fun Fact(colors: HelperColors, title: String, value: String = "", detail: String = "", height: Dp = 64.dp,
     valueColor: Color = colors.soft, onClick: (() -> Unit)? = null, after: (@Composable () -> Unit)? = null, sign: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = height)
+    Row(Modifier.fillMaxWidth().heightIn(min = if (short) height * .84f else height)
         .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else if (after == null) Modifier.semantics(mergeDescendants = true) {} else Modifier)
         .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         sign()

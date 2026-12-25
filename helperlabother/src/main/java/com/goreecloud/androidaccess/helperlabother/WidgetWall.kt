@@ -18,7 +18,6 @@ class WidgetWall : Activity() {
         super.onCreate(savedInstanceState)
         val wall = FrameLayout(this).apply { setBackgroundColor(Color.rgb(0x5B, 0x72, 0x7A)) }
         setContentView(wall)
-        window.decorView.windowInsetsController?.hide(android.view.WindowInsets.Type.systemBars())
         host = AppWidgetHost(this, 1).apply { deleteHost() }
         val manager = AppWidgetManager.getInstance(this)
         val widget = ComponentName("com.goreecloud.androidaccess", "com.goreecloud.androidaccess.helper.AccessWidget")

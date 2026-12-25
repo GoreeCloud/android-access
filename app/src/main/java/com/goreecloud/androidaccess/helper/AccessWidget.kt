@@ -147,9 +147,15 @@ private class Look(
             views.setOnClickPendingIntent(R.id.widget_button,
                 if (stops) PendingIntent.getBroadcast(context, 0, Intent(context, StopReceiver::class.java), PendingIntent.FLAG_IMMUTABLE) else app)
         }
-        if (size == WidgetSize.TINY) {
-            views.setViewVisibility(R.id.widget_phone, View.GONE)
-            views.setViewVisibility(if (button) R.id.widget_middle else R.id.widget_cable, View.GONE)
+        if (flat) {
+            // Always said in full: a resized widget keeps what the other flat size hid.
+            val tiny = size == WidgetSize.TINY
+            fun show(id: Int, shown: Boolean) = views.setViewVisibility(id, if (shown) View.VISIBLE else View.GONE)
+            show(R.id.widget_phone, !tiny)
+            show(R.id.widget_middle, !tiny || !button)
+            if (!button) show(R.id.widget_cable, !tiny)
+            val side = ((if (tiny) 5 else 14) * context.resources.displayMetrics.density).toInt()
+            views.setViewPadding(R.id.widget_row, side, 0, side * 5 / 7, 0)
         }
         return views
     }

@@ -58,7 +58,7 @@ import com.goreecloud.ui.material3.GoreeAccent
     AppPage {
         PhoneTitle(colors, "Android Access", "Nothing has access")
         Art(152, Modifier.padding(top = 4.dp)) { unit ->
-            line("M88 80C122 152 212 172 242 116C262 76 216 52 204 94C190 152 282 174 380 126", colors.cable, 10f)
+            line("M88 80C122 152 212 172 242 116C262 76 216 52 204 94C190 152 282 174 380 126l400 -196", colors.cable, 10f)
             rotate(-28f, Offset(72 * unit, 48 * unit)) {
                 plug(colors.cable, 72 * unit, 16 * unit)
                 line("M72 74v14", colors.cable, 10f)
@@ -93,7 +93,7 @@ import com.goreecloud.ui.material3.GoreeAccent
     if (state.events.isEmpty()) return AppPage({ Filled(colors, "Start practice", onStart) }) {
         Heading("Activity", Modifier.padding(top = 16.dp))
         Art(240) {
-            line("M-34 140C36 70 126 66 160 128C184 174 136 208 112 172C86 126 186 40 268 104C306 134 328 152 376 140", colors.cable, 7f, dots = true)
+            line("M-34 140C36 70 126 66 160 128C184 174 136 208 112 172C86 126 186 40 268 104C306 134 328 152 376 140l400 -100", colors.cable, 7f, dots = true)
         }
         Text("Nothing has happened yet", Modifier.padding(top = 24.dp).semantics { heading() }, color = colors.text, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
         Words("Start practice, and every yes and no shows up here.", colors, Modifier.padding(top = 12.dp), large = true)

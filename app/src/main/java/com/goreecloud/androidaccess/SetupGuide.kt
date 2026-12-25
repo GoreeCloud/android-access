@@ -35,10 +35,10 @@ internal const val SETUP_STEPS = 3
                     block(colors.mint, 83f, 0f, 176f, 270f, 40f)
                     line("M126 96l34 32-34 32M174 168h38", colors.onMint, 18f)
                     block(colors.cable, 153f, 268f, 36f, 40f, 5f); block(colors.cable, 137f, 300f, 68f, 58f, 15f)
-                    line("M171 358c0 28 18 46 42 46h200", colors.cable, 14f)
+                    line("M171 358c0 28 18 46 42 46h700", colors.cable, 14f)
                 }
                 1 -> {
-                    line("M70 404h330", colors.cable, 14f, dots = true)
+                    line("M70 404h700", colors.cable, 14f, dots = true)
                     line("M-60 404h80c26 0 38-14 38-40V276", colors.cable, 14f)
                     block(HelperColors.Screen, 21f, 40f, 300f, 206f, 22f); block(colors.mint, 21f, 40f, 300f, 206f, 22f, line = 6f)
                     block(colors.mint, -8f, 256f, 358f, 20f, 10f)

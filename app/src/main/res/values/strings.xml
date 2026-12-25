@@ -14,5 +14,5 @@
     <string name="widget_open">Open Android Access</string>
     <string name="widget_open_short">Open</string>
     <string name="widget_left">left</string>
-    <string name="widget_sample_time" translatable="false">9:41</string>
+    <string name="widget_sample_time" translatable="false">09:41</string>
 </resources>

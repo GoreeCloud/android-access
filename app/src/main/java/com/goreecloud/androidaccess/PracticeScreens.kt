@@ -28,6 +28,7 @@ import com.goreecloud.androidaccess.helper.HelperWords
 import com.goreecloud.androidaccess.helper.Outlined
 import com.goreecloud.androidaccess.helper.TimeChoice
 import com.goreecloud.androidaccess.helper.Wizard
+import com.goreecloud.androidaccess.helper.short
 import kotlinx.coroutines.delay
 
 /** Practice with made-up apps. [lab] decides everything; [refresh] reads it again. */
@@ -71,7 +72,7 @@ internal fun PolicyLab.practice(): Boolean {
             color = if (state.lastResult == null) colors.soft else colors.cableText, fontSize = 16.sp, lineHeight = 24.sp)
         LaunchedEffect(state.lastResult) { if (state.lastResult != null) { delay(8_000); lab.clearResult(); refresh() } }
         DemoClient.entries.forEach { client ->
-            Row(Modifier.fillMaxWidth().padding(top = 20.dp).heightIn(min = 56.dp).drawBehind { madeUpApp(client, colors.cable, 2f, 6f, 44f) }
+            Row(Modifier.fillMaxWidth().padding(top = if (short) 8.dp else 20.dp).heightIn(min = 56.dp).drawBehind { madeUpApp(client, colors.cable, 2f, 6f, 44f) }
                 .padding(start = 64.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(client.label, Modifier.semantics { heading() }, color = colors.text, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
             }
@@ -98,7 +99,7 @@ internal fun resultInWords(result: DemoResult) = when (result) {
 @Composable private fun Socket(colors: HelperColors, client: DemoClient, capability: Capability, session: SessionRow?,
     onAsk: () -> Unit, onRead: () -> Unit, onUnplug: () -> Unit) {
     fun said(action: String) = Modifier.semantics { contentDescription = "$action: ${client.label}, ${capability.title}" }
-    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).drawBehind {
+    Row(Modifier.fillMaxWidth().heightIn(min = if (short) 60.dp else 72.dp).drawBehind {
         val middle = size.height / 2 / 1.dp.toPx(); val end = size.height / 1.dp.toPx()
         line("M24 4V${end - 4}", colors.track, 7f, dots = true)
         if (session != null) {
@@ -132,7 +133,7 @@ internal fun resultInWords(result: DemoResult) = when (result) {
     AppPage({ if (possible) Filled(colors, "Unlock", onUnlock) else Outlined(colors, "Unlock", enabled = false) {} }) {
         Art(270) {
             line("M-34 150h112", colors.cable, 7f, dots = true)
-            line("M264 150h112", colors.cable, 7f, dots = true)
+            line("M264 150h500", colors.cable, 7f, dots = true)
             line("M126 126v-38a45 45 0 0 1 90 0v38", colors.mint, 18f)
             block(colors.mint, 88f, 120f, 166f, 140f, 34f)
             block(colors.onMint, 154f, 176f, 34f, 20f, 10f, line = 5f)
