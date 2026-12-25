@@ -9,7 +9,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -116,7 +118,7 @@ import com.goreecloud.ui.material3.GoreeAccent
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp).horizontalScroll(rememberScrollState()).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             TimelineFilter.entries.forEach { choice ->
                 Box(Modifier.heightIn(min = 48.dp).selectable(filter == choice, role = Role.Tab) { filter = choice }
                     .drawBehind { if (filter == choice) drawLine(colors.cable, Offset(0f, size.height - 2.dp.toPx()), Offset(size.width, size.height - 2.dp.toPx()), 4.dp.toPx()) }
@@ -230,8 +232,8 @@ internal fun Observation.opposite() = when (this) {
         Section("Look", colors)
         SwitchLine(colors, "Dark", dark, onDark)
         Text("Color", Modifier.padding(top = 10.dp, bottom = 12.dp), color = colors.text, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium)
-        Row(Modifier.fillMaxWidth().selectableGroup()) {
-            appAccents.forEach { choice ->
+        Column(Modifier.selectableGroup()) { appAccents.chunked(if (largeWords) 2 else 4).forEach { line -> Row(Modifier.fillMaxWidth()) {
+            line.forEach { choice ->
                 Column(Modifier.weight(1f).selectable(accent == choice, role = Role.RadioButton) { onAccent(choice) }.padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(54.dp).then(if (accent == choice) Modifier.border(3.dp, colors.text, CircleShape) else Modifier).padding(7.dp)
@@ -239,7 +241,7 @@ internal fun Observation.opposite() = when (this) {
                     Text(choice.name, color = colors.soft, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 1)
                 }
             }
-        }
+        } } }
         Section("Screenshots", colors, Modifier.padding(top = 32.dp))
         Text("Also covers screen recording and sharing.", Modifier.padding(top = 2.dp, bottom = 6.dp), color = colors.soft, fontSize = 15.sp, lineHeight = 21.sp)
         Column(Modifier.selectableGroup()) {

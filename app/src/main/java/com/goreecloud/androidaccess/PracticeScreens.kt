@@ -109,7 +109,7 @@ internal fun resultInWords(result: DemoResult) = when (result) {
         }
         block(if (session == null) colors.soft else colors.mint, 54f, middle - 10, 34f, 20f, 10f, line = 3.5f)
     }.padding(start = 104.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+        @Composable fun Words(modifier: Modifier) = Column(modifier.semantics(mergeDescendants = true) {}) {
             Text(capability.title, color = colors.text, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
             Text(when {
                 session == null -> "No access"
@@ -117,7 +117,7 @@ internal fun resultInWords(result: DemoResult) = when (result) {
                 else -> HelperWords.clock(session.remainingSeconds * 1000) + " left"
             }, color = if (session == null) colors.soft else colors.cableText, fontSize = 15.sp, lineHeight = 21.sp)
         }
-        if (session == null) Box(said("Ask")) { SmallButton("Ask", colors.mint, onAsk) } else {
+        @Composable fun Choices() = if (session == null) Box(said("Ask")) { SmallButton("Ask", colors.mint, onAsk) } else Row {
             TextButton(onRead, said("Read").defaultMinSize(48.dp, 48.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
                 Text("Read", color = colors.mint, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
@@ -125,6 +125,7 @@ internal fun resultInWords(result: DemoResult) = when (result) {
                 Text("Unplug", color = colors.cableText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
+        if (largeWords) Column(Modifier.padding(vertical = 8.dp)) { Words(Modifier); Choices() } else { Words(Modifier.weight(1f)); Choices() }
     }
 }
 

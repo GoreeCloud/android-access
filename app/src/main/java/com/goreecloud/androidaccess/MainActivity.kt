@@ -36,6 +36,7 @@ import com.goreecloud.androidaccess.helper.StopEverything
 import com.goreecloud.androidaccess.helper.coversApp
 import com.goreecloud.androidaccess.helper.rememberHelperView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 class LabViewModel : ViewModel() {
@@ -171,7 +172,9 @@ private enum class Page(val title: String) {
         val shared = MaterialTheme.colorScheme
         MaterialTheme(shared.copy(primary = colors.mint, onPrimary = colors.onMint, secondary = colors.mint, onSecondary = colors.onMint,
             secondaryContainer = colors.mint, onSecondaryContainer = colors.onMint, background = colors.ground, onBackground = colors.text,
-            onSurface = colors.text, onSurfaceVariant = colors.soft), MaterialTheme.shapes, MaterialTheme.typography) {
+            onSurface = colors.text, onSurfaceVariant = colors.soft), MaterialTheme.shapes,
+            // The approved drawings set words without extra space between letters.
+            MaterialTheme.typography.run { copy(bodyLarge = bodyLarge.copy(letterSpacing = 0.sp), labelLarge = labelLarge.copy(letterSpacing = 0.sp)) }) {
             val review = state.review
             when {
                 support -> SupportScreen(colors, onClose = { support = false }, readBuild = { inspection.inspect() })

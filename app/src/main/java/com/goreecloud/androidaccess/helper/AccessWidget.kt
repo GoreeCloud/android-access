@@ -154,8 +154,9 @@ private class Look(
             show(R.id.widget_phone, !tiny)
             show(R.id.widget_middle, !tiny || !button)
             if (!button) show(R.id.widget_cable, !tiny)
-            val side = ((if (tiny) 5 else 14) * context.resources.displayMetrics.density).toInt()
-            views.setViewPadding(R.id.widget_row, side, 0, side * 5 / 7, 0)
+            fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
+            // Room at the end for the button's edge, or for the loose plug.
+            views.setViewPadding(R.id.widget_row, dp(if (tiny) if (button) 5 else 12 else 14), 0, dp(if (tiny) 5 else if (button) 10 else 84), 0)
         }
         return views
     }

@@ -16,6 +16,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -47,6 +49,9 @@ import com.goreecloud.androidaccess.helper.short
 // Parts that every page shares. There are no boxes around things: words, one line per fact, and one amber cable.
 // A solid cable is real access. A dotted cable is practice.
 
+/** True when the person asked Android for much larger words. Then things go below each other instead of side by side. */
+internal val largeWords: Boolean @Composable @ReadOnlyComposable get() = LocalDensity.current.fontScale > 1.3f
+
 /** One page above the bottom bar. Its [actions] stay in reach while the rest scrolls. */
 @Composable internal fun AppPage(actions: (@Composable RowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -59,7 +64,7 @@ import com.goreecloud.androidaccess.helper.short
 
 /** A drawing in the measures of the approved design, 342 wide. It shrinks on a short phone, so cables run on past its edge. */
 @Composable internal fun Art(height: Int, modifier: Modifier = Modifier, draw: DrawScope.(unit: Float) -> Unit) {
-    Canvas(modifier.fillMaxWidth(if (short) .75f else 1f).aspectRatio(342f / height)) {
+    Canvas(modifier.fillMaxWidth(if (largeWords) .6f else if (short) .75f else 1f).aspectRatio(342f / height)) {
         val unit = 1.dp.toPx()
         scale(size.width / (342 * unit), Offset.Zero) { draw(unit) }
     }
@@ -133,9 +138,10 @@ internal fun DrawScope.madeUpApp(client: DemoClient, color: Color, x: Float, y: 
         sign()
         Column(Modifier.weight(1f)) {
             Text(title, color = colors.text, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium)
+            if (value.isNotEmpty() && largeWords) Text(value, color = valueColor, fontSize = 16.sp, lineHeight = 24.sp)
             if (detail.isNotEmpty()) Text(detail, color = colors.soft, fontSize = 15.sp, lineHeight = 21.sp)
         }
-        if (value.isNotEmpty()) Text(value, Modifier.widthIn(max = 190.dp), color = valueColor, fontSize = 16.sp, lineHeight = 24.sp,
+        if (value.isNotEmpty() && !largeWords) Text(value, Modifier.widthIn(max = 190.dp), color = valueColor, fontSize = 16.sp, lineHeight = 24.sp,
             fontWeight = if (valueColor == colors.soft) FontWeight.Normal else FontWeight.Bold, textAlign = TextAlign.End)
         after?.invoke()
     }
