@@ -98,7 +98,11 @@ def main():
         raise AssertionError("Status bar icons do not suit the app when " + when)
     def check_capture(blocked, when):
         for _ in range(6):
-            if blank_capture(adb("exec-out", "screencap")) == blocked:
+            try:
+                right = blank_capture(adb("exec-out", "screencap")) == blocked
+            except ValueError:
+                right = False  # An incomplete picture proves nothing either way. Take another.
+            if right:
                 print("Screen capture", "blank" if blocked else "visible", when, flush=True)
                 return
             time.sleep(0.5)
