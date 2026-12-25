@@ -4,6 +4,7 @@ Development previews only. Nothing here has been released. Dates are when the ch
 
 ## Unreleased
 
+- 2026-12-25: The emulator tests also run on Android 17, which hides from apps whether USB debugging is on.
 - 2026-12-24: A test-only app stands in for the home screen, so the emulator test can show and use the widget.
 - 2026-12-24: The emulator test uses the real helper as a person would, and keeps pictures of its screens for one day.
 - 2026-12-24: The helper code moved to `helper-shared`, which the app and the test app both build.

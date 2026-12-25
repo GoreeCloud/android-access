@@ -16,7 +16,7 @@ import traceback
 import xml.etree.ElementTree as ET
 
 from helper_lab import HELPER, OTHER, Host
-from host_transport import SERIAL, Refused, Session, platform_tools, require
+from host_transport import API, SERIAL, Refused, Session, platform_tools, require
 from ui_hierarchy import system_dialog_wait
 
 APP = "com.goreecloud.androidaccess"
@@ -180,6 +180,8 @@ class Flow:
 
         person.tap("Connect your computer")
         person.see("USB debugging"); person.see("Plug it in")
+        # Android 17 tells every app that USB debugging is off, although this emulator has it on.
+        person.see("On" if API < 37 else "Check it")
         require(person.look("Get my code") is None, "a code was offered without a cable")
         self.plug(True)
         person.see("Connected"); person.tap("Get my code")
@@ -222,7 +224,7 @@ class Flow:
         require(button is not None, "notification question missing")
         person.touch(button)
         person.see("Helper running")
-        for text in ("16", "Owner", "Shell"):
+        for text in ({36: "16", 37: "17"}[API], "Owner", "Shell"):
             person.see(text)
         self.until_notice(True)
         self.passed("three_answers_after_a_yes")

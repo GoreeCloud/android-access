@@ -12,6 +12,8 @@ import threading
 import time
 
 SERIAL = "emulator-5580"
+# The workflow names the Android version it starts. Anything else is refused.
+API = {"36": 36, "37": 37}[os.environ.get("ANDROID_ACCESS_API", "36")]
 AVD = "android_access_ci"
 PACKAGE = "com.goreecloud.androidaccess"
 MAX_BYTES = 4096
@@ -190,7 +192,7 @@ class Session:
         emulated = [self._target(("shell", "getprop", key)) for key in ("ro.boot.qemu", "ro.kernel.qemu")]
         require("1" in emulated, "not-an-emulator")
         require(self._target(("shell", "getprop", "sys.boot_completed")) == "1", "not-booted")
-        require(self._ask(Operation.API_LEVEL) == 36, "unexpected-android-version")
+        require(self._ask(Operation.API_LEVEL) == API, "unexpected-android-version")
         require(self._ask(Operation.CURRENT_USER) == 0, "unexpected-user")
         require(self._ask(Operation.SHELL_IDENTITY) == 2000, "unexpected-shell-identity")
         require(10000 <= self._ask(Operation.APP_IDENTITY) < 20000, "unexpected-app-identity")
