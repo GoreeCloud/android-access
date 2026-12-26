@@ -158,6 +158,7 @@ internal object Signs {
     const val BUG = "M4 5h16v11H11l-5 4v-4H4zM12 8v3M12 13.5v.1"
     const val SHIELD = "M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6zM12 8v4M12 15.5v.1"
     const val SOURCE = "M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"
+    const val PLUG = "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"
     const val FLAG = "M6 3v18M6 4h12l-3 4 3 4H6"
     const val NONE = "M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0M5.5 5.5l13 13"
     const val SEARCH = "M15.5 15.5L21 21M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0"

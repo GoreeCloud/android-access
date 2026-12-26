@@ -177,6 +177,7 @@ class Flow:
         self.plug(False)
         self.launch()
         person.tap("Continue"); person.tap("Continue"); person.tap("Skip")
+        person.see("Start here"); person.tap("No more tips")  # None may come back in the rest of this run.
 
         person.tap("Connect your computer")
         person.see("USB debugging"); person.see("Plug it in")
@@ -347,12 +348,14 @@ class Pictures(Flow):
         def down(times=1):
             for _ in range(times): self.host.shell("input", "swipe", "540", "1100", "540", "400", "300")
             time.sleep(0.6)
+        person.see("Start here"); require(person.look("Nothing has access") is None, "a screen reader leaves the tip"); self.take("p-tip-connect"); person.tap("Got it")
         person.see("Nothing has access"); self.take("a-home")
         person.tap("Apps"); person.see("Start practice"); self.take("b-apps-start")
         person.tap("Activity"); person.see("Nothing has happened yet"); self.take("c-activity-empty")
         person.tap("Apps"); person.tap("Start practice")
         person.tap("Ask: Made-up shop, Phone details"); person.see("Allow"); self.take("d-ask")
-        person.tap("5 minutes" if look != "large" else "One read"); person.tap("Allow")
+        person.tap("5 minutes"); person.tap("Allow")
+        person.see("You hold the plug"); self.take("q-tip-unplug"); person.tap("Got it")
         person.see("Read: Made-up shop, Phone details"); self.take("e-practice")
         person.tap("Read: Made-up shop, Phone details"); person.tap("Home"); person.see("Nothing has access"); self.take("f-home-practice")
         person.tap("Activity"); person.see("Activity"); self.take("g-activity")
@@ -360,7 +363,7 @@ class Pictures(Flow):
         person.tap("Tools"); person.see("All good"); self.take("i-tools")
         down(); reach("Start without a computer")
         person.tap("Start without a computer"); person.see("Not possible yet"); self.take("j-without-computer"); person.tap("Back")
-        person.tap("Settings"); person.see("Look"); self.take("k-settings"); down(3); reach("See the setup guide again"); self.take("l-settings-end")
+        person.tap("Settings"); person.see("See it at a glance"); self.take("r-tip-widget"); person.tap("Got it"); person.see("Look"); self.take("k-settings"); down(3); reach("Show the tips again"); self.take("l-settings-end")
         person.tap("See the setup guide again")
         for step in "123":
             person.see(f"Step {step} of 3"); self.take(f"m-setup-{step}")
@@ -373,6 +376,7 @@ class Pictures(Flow):
         """The widget in every size, in a test-only app that stands in for the home screen."""
         require("Status: ok" in self.host.shell("am", "start", "-W", "-n", OTHER + "/.WidgetWall", seconds=60), "no widget host")
         time.sleep(2); self.take(name)
+        self.host.shell("input", "keyevent", "KEYCODE_BACK"); time.sleep(1)  # Takes the test widgets off again.
         self.host.shell("am", "force-stop", OTHER)
         self.launch()
 

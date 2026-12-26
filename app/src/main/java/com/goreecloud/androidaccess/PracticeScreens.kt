@@ -71,6 +71,7 @@ internal fun PolicyLab.practice(): Boolean {
             Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
             color = if (state.lastResult == null) colors.soft else colors.cableText, fontSize = 16.sp, lineHeight = 24.sp)
         LaunchedEffect(state.lastResult) { if (state.lastResult != null) { delay(8_000); lab.clearResult(); refresh() } }
+        val tipFor = sessions.firstOrNull { !it.once }
         DemoClient.entries.forEach { client ->
             Row(Modifier.fillMaxWidth().padding(top = if (short) 8.dp else 20.dp).heightIn(min = 56.dp).drawBehind { madeUpApp(client, colors.cable, 2f, 6f, 44f) }
                 .padding(start = 64.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -78,7 +79,7 @@ internal fun PolicyLab.practice(): Boolean {
             }
             Capability.entries.forEach { capability ->
                 val session = sessions.find { it.client == client && it.capability == capability }
-                Socket(colors, client, capability, session,
+                Socket(colors, client, capability, session, tip = session != null && session == tipFor,
                     onAsk = { lab.beginReview(client, capability); refresh() },
                     onRead = { lab.read(client, capability); refresh() },
                     onUnplug = { lab.revoke(client, capability); refresh() })
@@ -96,7 +97,7 @@ internal fun resultInWords(result: DemoResult) = when (result) {
 }
 
 /** One thing a made-up app may read: an empty socket, or one with a plug in it. */
-@Composable private fun Socket(colors: HelperColors, client: DemoClient, capability: Capability, session: SessionRow?,
+@Composable private fun Socket(colors: HelperColors, client: DemoClient, capability: Capability, session: SessionRow?, tip: Boolean,
     onAsk: () -> Unit, onRead: () -> Unit, onUnplug: () -> Unit) {
     fun said(action: String) = Modifier.semantics { contentDescription = "$action: ${client.label}, ${capability.title}" }
     Row(Modifier.fillMaxWidth().heightIn(min = if (short) 60.dp else 72.dp).drawBehind {
@@ -121,7 +122,8 @@ internal fun resultInWords(result: DemoResult) = when (result) {
             TextButton(onRead, said("Read").defaultMinSize(48.dp, 48.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
                 Text("Read", color = colors.mint, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
-            TextButton(onUnplug, said("Unplug").defaultMinSize(48.dp, 48.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
+            TextButton(onUnplug, said("Unplug").then(if (tip) Modifier.tipTarget(Tip.UNPLUG, "Unplug: ${client.label}, ${capability.title}", onUnplug) else Modifier)
+                .defaultMinSize(48.dp, 48.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
                 Text("Unplug", color = colors.cableText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }

@@ -36,4 +36,6 @@ class WidgetWall : Activity() {
 
     override fun onStart() { super.onStart(); host.startListening() }
     override fun onStop() { host.stopListening(); super.onStop() }
+    /** Leaving takes the widgets off again, so the app offers its widget as before. */
+    override fun onDestroy() { if (isFinishing) host.deleteHost(); super.onDestroy() }
 }

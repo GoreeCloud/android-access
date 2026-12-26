@@ -37,6 +37,9 @@ internal enum class WidgetSize(val width: Float, val height: Float) { TINY(40f, 
 internal fun widgetSize(width: Int, height: Int) =
     WidgetSize.entries.filter { it.width <= width && it.height <= height }.maxByOrNull { it.width * it.height } ?: WidgetSize.TINY
 
+/** How Settings can help with the widget. Some home screens do not let an app offer one. */
+internal enum class WidgetPlace { OFFERED, ADDED, BY_HAND }
+
 /** The app's one widget: does anything have access, and a way to stop it. */
 class AccessWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = show(context, manager, ids)
@@ -49,6 +52,17 @@ class AccessWidget : AppWidgetProvider() {
 
     companion object {
         private const val TIME_UP = "com.goreecloud.androidaccess.helper.TIME_UP"
+
+        fun place(context: Context): WidgetPlace {
+            val manager = context.getSystemService(AppWidgetManager::class.java) ?: return WidgetPlace.BY_HAND
+            return if (manager.getAppWidgetIds(ComponentName(context, AccessWidget::class.java)).isNotEmpty()) WidgetPlace.ADDED
+                else if (manager.isRequestPinAppWidgetSupported) WidgetPlace.OFFERED else WidgetPlace.BY_HAND
+        }
+
+        /** Android asks the person before it puts anything on the home screen. */
+        fun add(context: Context) {
+            context.getSystemService(AppWidgetManager::class.java)?.requestPinAppWidget(ComponentName(context, AccessWidget::class.java), null, null)
+        }
 
         fun refresh(context: Context) {
             val manager = context.getSystemService(AppWidgetManager::class.java) ?: return
