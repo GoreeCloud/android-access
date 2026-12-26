@@ -53,7 +53,7 @@ class AccessWidget : AppWidgetProvider() {
     companion object {
         private const val TIME_UP = "com.goreecloud.androidaccess.helper.TIME_UP"
 
-        fun place(context: Context): WidgetPlace {
+        internal fun place(context: Context): WidgetPlace {
             val manager = context.getSystemService(AppWidgetManager::class.java) ?: return WidgetPlace.BY_HAND
             return if (manager.getAppWidgetIds(ComponentName(context, AccessWidget::class.java)).isNotEmpty()) WidgetPlace.ADDED
                 else if (manager.isRequestPinAppWidgetSupported) WidgetPlace.OFFERED else WidgetPlace.BY_HAND
