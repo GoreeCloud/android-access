@@ -6,6 +6,7 @@ import subprocess
 import time
 import xml.etree.ElementTree as ET
 
+from host_transport import HIDES_DEBUGGING
 from ui_hierarchy import ancestry, blank_capture, dark_status_icons, effectively_enabled, labelled_choice, system_dialog_wait
 
 PKG = "com.goreecloud.androidaccess"
@@ -97,6 +98,9 @@ def main():
             time.sleep(0.5)
         raise AssertionError("Status bar icons do not suit the app when " + when)
     def check_capture(blocked, when):
+        if HIDES_DEBUGGING:
+            print("Screen capture", when, "not checked: this image cannot draw it", flush=True)
+            return
         for _ in range(6):
             try:
                 right = blank_capture(adb("exec-out", "screencap")) == blocked
@@ -142,7 +146,7 @@ def main():
         tap("Home"); wait("Nothing has access")
         print("PASS setup guide, five labeled primary destinations and repeated Home selection", flush=True)
         tap("Tools"); wait("All good")
-        wait("0.1.0-alpha.28", exact=True); wait("2", exact=True); wait("Never asked for", exact=True)
+        wait("0.1.0-alpha.29", exact=True); wait("2", exact=True); wait("Never asked for", exact=True)
         tap("Check again"); wait("All good"); print("PASS own-app check and visible build version",flush=True)
         tap("Start without a computer", scroll=True); wait("Not possible yet")
         wait("Debugging is allowed here", scroll=True); wait("Wireless start in the app", scroll=True)
@@ -192,7 +196,7 @@ def main():
         wait("Nothing has access"); tap("Activity"); wait("Nothing has happened yet")
         tap("Tools"); wait("All good")
         print("PASS a new process starts empty, and its own check connects again",flush=True)
-        tap("Settings"); wait("Look", exact=True); wait("0.1.0-alpha.28, still in development", scroll=True); wait("This app uses no AI yet")
+        tap("Settings"); wait("Look", exact=True); wait("0.1.0-alpha.29, still in development", scroll=True); wait("This app uses no AI yet")
         tap("Support", scroll=True); wait("Report a security problem"); tap("Report a bug"); wait("In a few words")
         print("PASS support discovery and report editor",flush=True)
         tap("In a few words")
@@ -240,7 +244,10 @@ def main():
         for choice in ("Block", "Allow until I leave", "Always allow"):
             check_choice(choice)
         tap("Allow until I leave", scroll=True); check_capture(False, "after allowing until leaving")
-        adb("shell","input","keyevent","KEYCODE_HOME"); time.sleep(1); launch(); wait("Always allow", exact=True, scroll=True)
+        adb("shell","input","keyevent","KEYCODE_HOME"); time.sleep(1)
+        # Shows whether Android had already stopped the app. The choice must have ended either way.
+        print("Left the app:", sorted(set(re.findall(r"mState=[A-Z]+", adb("shell","dumpsys","activity","activities").decode(errors="replace").split(PKG+"/.MainActivity",1)[-1][:6000])))[:4], flush=True)
+        launch(); wait("Always allow", exact=True, scroll=True)
         check_capture(True, "after leaving and returning")
         tap("Always allow", scroll=True); check_capture(False, "after always allowing")
         wait("Hide in recent apps", scroll=True)

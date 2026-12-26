@@ -8,7 +8,7 @@ import re
 import threading
 import time
 
-from host_transport import SERIAL, Operation, Refused, Session, platform_tools, require
+from host_transport import API, SERIAL, Operation, Refused, Session, platform_tools, require
 
 
 def refused(reason, action):
@@ -49,7 +49,7 @@ def acceptance(run):
     cancel = threading.Event()
     after(0.5, cancel.set)
     results["cancelled"] = refused("cancelled", lambda: session.perform(Operation.WAIT, cancel))
-    results["usable_after_cancel"] = session.perform(Operation.API_LEVEL) == 36
+    results["usable_after_cancel"] = session.perform(Operation.API_LEVEL) == API
 
     results["timed_out"] = refused("timeout", lambda: session.perform(Operation.WAIT))
     results["closed_after_timeout"] = refused("session-closed", lambda: session.perform(Operation.API_LEVEL))
@@ -68,7 +68,7 @@ def acceptance(run):
     results["disconnected_while_running"] = refused("transport-failed", lambda: dropped.perform(Operation.WAIT))
     again = reopen(run)
     results["closed_after_disconnect"] = refused("session-closed", lambda: dropped.perform(Operation.API_LEVEL))
-    results["new_session_after_disconnect"] = again.perform(Operation.API_LEVEL) == 36
+    results["new_session_after_disconnect"] = again.perform(Operation.API_LEVEL) == API
     return results
 
 
