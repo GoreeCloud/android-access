@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -78,7 +79,7 @@ internal enum class Tip(val title: String, val words: String) {
 
 /** Where the controls are that a tip can point at. */
 internal class TipTargets {
-    class Target(val bounds: Rect, val said: String, val press: () -> Unit)
+    data class Target(val bounds: Rect, val said: String, val press: () -> Unit)
     val ready = mutableStateMapOf<Tip, Target>()
     var wanted by mutableStateOf<Tip?>(null)
 }
@@ -91,7 +92,12 @@ internal val LocalTipTargets = staticCompositionLocalOf<TipTargets?> { null }
     val scroll = remember { BringIntoViewRequester() }
     var bounds by remember { mutableStateOf<Rect?>(null) }
     LaunchedEffect(targets.wanted) { if (targets.wanted == tip) scroll.bringIntoView() }
-    SideEffect { bounds?.let { targets.ready[tip] = TipTargets.Target(it, said, press) } ?: targets.ready.remove(tip) }
+    val latest by rememberUpdatedState(press)
+    val pressed = remember { { latest() } }  // Stays the same, so that an unchanged target is not a new one.
+    SideEffect {
+        val target = bounds?.let { TipTargets.Target(it, said, pressed) }
+        if (target == null) targets.ready.remove(tip) else if (targets.ready[tip] != target) targets.ready[tip] = target
+    }
     DisposableEffect(tip) { onDispose { targets.ready.remove(tip) } }
     return bringIntoViewRequester(scroll).onGloballyPositioned {
         // Only when all of it is on the screen.
