@@ -2,9 +2,9 @@
 
 | Document control | Value |
 |---|---|
-| Internal document revision | rev.2 |
+| Internal document revision | rev.3 |
 | External document version | 0.1.0-alpha.30 |
-| Last edited | 2026-12-29T14:31:00+00:00 |
+| Last edited | 2026-12-29T15:00:00+00:00 |
 | Status | Development preview; see the pull request for hosted results |
 
 Three tips point at real controls, each shown once. The app's amber cable plugs into the control, and the rest of the screen fades.
@@ -24,6 +24,6 @@ Three tips point at real controls, each shown once. The app's amber cable plugs 
 
 Which tips were seen is stored on the device, with the other settings. No permission or dependency was added.
 
-The hosted first-use checks exposed a layout state bug: the original target bounds were read only after composition. The target now observes those bounds during composition so positioning or scrolling can publish it without an unrelated UI update. The existing three tip and safety checks remain required; new hosted results are pending.
+The hosted first-use checks exposed a layout state bug: the original target bounds were read only after composition. The target now observes those bounds during composition so positioning or scrolling can publish it without an unrelated UI update. All three hosted emulators then reached the tip checks, and the hidden-debugging image finished the whole suite. On the two widget-capable images the reset also correctly brought back the widget tip. The smoke test now checks that tip again before using Settings, without changing the app or its safety checks. Final hosted results are pending.
 
 Not tested: a screen reader in use, a real keyboard, and a tablet.

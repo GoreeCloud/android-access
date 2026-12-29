@@ -281,7 +281,16 @@ def main():
         # Again from Settings: the first one uses the real button, and "No more tips" ends the rest for good.
         tap("Settings"); tap("Show the tips again", scroll=True); wait("Start here", exact=True)
         tap("Connect your computer"); wait("Step 1 of 3"); tap("Not now"); wait("Nothing has access")
-        tap("Settings"); tap("Show the tips again", scroll=True); wait("Start here", exact=True); tap("No more tips")
+        tap("Settings")
+        # Reset cleared every tip, not only Home. A launcher that offers the widget
+        # must show its tip again before the rest of Settings can be used.
+        if HIDES_DEBUGGING:
+            wait("Hold an empty spot on your home screen to add it")
+        else:
+            wait("See it at a glance", exact=True)
+            assert not any(label(n) == "Show the tips again" for n in nodes()), "A screen reader can leave the widget tip"
+            tap("Got it"); wait("Home screen widget", exact=True)
+        tap("Show the tips again", scroll=True); wait("Start here", exact=True); tap("No more tips")
         adb("shell","am","force-stop",PKG); launch(); wait("Nothing has access"); tap("Settings"); wait("Look", exact=True)
         tap("Apps"); tap("Start practice"); tap(ask); tap("15 minutes"); tap("Allow"); wait(read, exact=True)
         print("PASS tips can be shown again, used and ended for good", flush=True)
