@@ -2,9 +2,9 @@
 
 | Document control | Value |
 |---|---|
-| Internal document revision | rev.3 |
+| Internal document revision | rev.4 |
 | External document version | 0.1.0-alpha.30 |
-| Last edited | 2026-12-29T15:00:00+00:00 |
+| Last edited | 2026-12-29T18:31:31+00:00 |
 | Status | Development preview; see the pull request for hosted results |
 
 Three tips point at real controls, each shown once. The app's amber cable plugs into the control, and the rest of the screen fades.
@@ -25,5 +25,11 @@ Three tips point at real controls, each shown once. The app's amber cable plugs 
 Which tips were seen is stored on the device, with the other settings. No permission or dependency was added.
 
 The hosted first-use checks exposed a layout state bug: the original target bounds were read only after composition. The target now observes those bounds during composition so positioning or scrolling can publish it without an unrelated UI update. All three hosted emulators then reached the tip checks, and the hidden-debugging image finished the whole suite. On the two widget-capable images the reset also correctly brought back the widget tip. The smoke test now checks that tip again before using Settings, without changing the app or its safety checks. Final hosted results are pending.
+
+## Large-text layout correction
+
+The Android 17.1 preview pictures showed the amber cable crossing the Unplug explanation and the Got it button covering part of the widget outline. Large text now uses measured dismissal-button height and separate space for the target and scrollable explanation. The buttons can move above a low target. The cable is shortened to fit its own reserved space; it is omitted when there is not enough room. On a very short viewport the tip remains scrollable and dismissible without a spotlight rather than covering the control. The ordinary-text layout and helper permissions are unchanged.
+
+JVM regression tests cover targets near the top and bottom, compact and short viewports, and disjoint layout bands over a range of positions. Actual rendered Android 16/17 pictures, drawing fidelity and accessibility still require review for the new revision.
 
 Not tested: a screen reader in use, a real keyboard, and a tablet.

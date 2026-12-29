@@ -7,7 +7,7 @@ Current source: 0.1.0-alpha.30, a development preview. Apps, access and results 
 | Computer helper | Start a read-only helper from your own computer over USB, with a one-time code, consent, a time limit and Stop everything. Tested on an emulator only | Alpha.25 |
 | Widget | Shows whether anything has access, says when a computer waits for an answer, and has Stop. Three sizes. Tested on an emulator only | Alpha.26 |
 | Setup guide | Three short steps, shown on first use and again from Settings | Alpha.7, Alpha.26 |
-| Tips | Three, each at a real control and shown once. Can be ended and shown again | Alpha.30 |
+| Tips | Three, each shown once. Highlight a real control when space permits; scrollable text-only fallback on very short large-text screens. Can be ended and shown again | Alpha.30 |
 | Practice | Two made-up apps ask for access. Allow one read or 5, 15 or 60 minutes, read, unplug, stop or lock | Alpha.1 to Alpha.5, Alpha.26 |
 | Automatic end | Leaving the app or locking ends every practice access; a new process starts locked | Alpha.4 |
 | Activity | Up to 50 entries in memory, in plain sentences, with search, four filters and confirmed clearing while practice is stopped | Alpha.19, Alpha.20, Alpha.26 |
