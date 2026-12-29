@@ -94,8 +94,10 @@ internal val LocalTipTargets = staticCompositionLocalOf<TipTargets?> { null }
     LaunchedEffect(targets.wanted) { if (targets.wanted == tip) scroll.bringIntoView() }
     val latest by rememberUpdatedState(press)
     val pressed = remember { { latest() } }  // Stays the same, so that an unchanged target is not a new one.
+    // Observe layout bounds during composition, not inside SideEffect. A positioning callback
+    // can be the only state change after the page first appears or finishes scrolling.
+    val target = bounds?.let { TipTargets.Target(it, said, pressed) }
     SideEffect {
-        val target = bounds?.let { TipTargets.Target(it, said, pressed) }
         if (target == null) targets.ready.remove(tip) else if (targets.ready[tip] != target) targets.ready[tip] = target
     }
     DisposableEffect(tip) { onDispose { targets.ready.remove(tip) } }
