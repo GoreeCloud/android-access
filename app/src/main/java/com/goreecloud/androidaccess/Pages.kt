@@ -52,6 +52,7 @@ import com.goreecloud.androidaccess.helper.Heading
 import com.goreecloud.androidaccess.helper.HelperColors
 import com.goreecloud.androidaccess.helper.HelperSetup
 import com.goreecloud.androidaccess.helper.Outlined
+import com.goreecloud.androidaccess.helper.WidgetPlace
 import com.goreecloud.androidaccess.helper.plug
 import com.goreecloud.ui.material3.GoreeAccent
 
@@ -66,7 +67,7 @@ import com.goreecloud.ui.material3.GoreeAccent
                 line("M72 74v14", colors.cable, 10f)
             }
         }
-        MainButton(colors, "Connect your computer", Modifier.padding(top = 12.dp, bottom = 14.dp), onClick = onConnect)
+        MainButton(colors, "Connect your computer", Modifier.padding(top = 12.dp, bottom = 14.dp).tipTarget(Tip.CONNECT, "Connect your computer", onConnect), onClick = onConnect)
         Fact(colors, "Your computer", if (setup.cable) "Plugged in" else "Unplugged", height = 72.dp) { Sign(Signs.COMPUTER, colors.mint, 36.dp) }
         Fact(colors, "Other apps", "Not possible yet", height = 72.dp) { Sign(Signs.APPS, colors.mint, 36.dp) }
         if (practicing) Fact(colors, "Practice is running", detail = "Made-up apps only", height = 72.dp,
@@ -226,7 +227,8 @@ internal fun Observation.opposite() = when (this) {
 // Settings
 
 @Composable internal fun SettingsPage(colors: HelperColors, dark: Boolean, onDark: (Boolean) -> Unit, accent: GoreeAccent, onAccent: (GoreeAccent) -> Unit,
-    privacy: ScreenPrivacy, onPrivacy: (ScreenPrivacy) -> Unit, onSupport: () -> Unit, onGuide: () -> Unit) {
+    privacy: ScreenPrivacy, onPrivacy: (ScreenPrivacy) -> Unit, onSupport: () -> Unit, onGuide: () -> Unit,
+    widgetPlace: WidgetPlace, onWidget: () -> Unit, onTips: () -> Unit) {
     AppPage {
         Heading("Settings", Modifier.padding(top = 16.dp, bottom = 26.dp))
         Section("Look", colors)
@@ -242,6 +244,12 @@ internal fun Observation.opposite() = when (this) {
                 }
             }
         } } }
+        Box(Modifier.padding(top = 6.dp).then(if (widgetPlace == WidgetPlace.OFFERED) Modifier.tipTarget(Tip.WIDGET, "Add the home screen widget", onWidget) else Modifier)) {
+            Fact(colors, "Home screen widget", when (widgetPlace) { WidgetPlace.OFFERED -> "Add"; WidgetPlace.ADDED -> "Added"; WidgetPlace.BY_HAND -> "" },
+                detail = if (widgetPlace == WidgetPlace.BY_HAND) "Hold an empty spot on your home screen to add it" else "",
+                valueColor = if (widgetPlace == WidgetPlace.OFFERED) colors.cableText else colors.soft,
+                onClick = onWidget.takeIf { widgetPlace == WidgetPlace.OFFERED }) {}
+        }
         Section("Screenshots", colors, Modifier.padding(top = 32.dp))
         Text("Also covers screen recording and sharing.", Modifier.padding(top = 2.dp, bottom = 6.dp), color = colors.soft, fontSize = 15.sp, lineHeight = 21.sp)
         Column(Modifier.selectableGroup()) {
@@ -266,6 +274,7 @@ internal fun Observation.opposite() = when (this) {
         Section("Help", colors, Modifier.padding(top = 22.dp))
         Fact(colors, "Support", onClick = onSupport, after = { Sign(Signs.NEXT, colors.soft, 20.dp) }) { Sign(Signs.BUG, colors.mint, 26.dp) }
         Fact(colors, "See the setup guide again", onClick = onGuide, after = { Sign(Signs.NEXT, colors.soft, 20.dp) }) { Sign(Signs.FLAG, colors.mint, 26.dp) }
+        Fact(colors, "Show the tips again", onClick = onTips) { Sign(Signs.PLUG, colors.mint, 26.dp) }
         Row(Modifier.padding(top = 26.dp, bottom = 12.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             Image(painterResource(R.drawable.ic_app_mark), null, Modifier.size(56.dp))
             Column {

@@ -25,6 +25,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.goreecloud.ui.material3.GoreeDestination
 import com.goreecloud.ui.material3.GoreeFloatingNavigationBar
 import com.goreecloud.ui.material3.GoreeCloudExpressiveTheme
@@ -165,11 +168,21 @@ private enum class Page(val title: String) {
     var helperOpen by rememberSaveable { mutableStateOf(false) }
     var helperSetup by remember { mutableStateOf(HelperSetup.read(context)) }
     val colors = remember(accent, dark) { appColors(accent, dark) }
+    val tips = remember { TipTargets() }
+    var seenTips by remember(preferences) { mutableStateOf(Tip.restore(preferences.all[Tip.SEEN])) }
+    fun remember(seen: Set<Tip>) {
+        seenTips = seen
+        preferences.edit { putStringSet(Tip.SEEN, seen.map { it.name }.toSet()) }
+    }
+    var widgetPlace by remember { mutableStateOf(AccessWidget.place(context)) }
     LaunchedEffect(helper, resumed) {
         var turn = 0
         while (resumed) {
             helper.refresh()
-            if (turn++ % 4 == 0) helperSetup = HelperSetup.read(context)
+            if (turn++ % 4 == 0) {
+                helperSetup = HelperSetup.read(context)
+                widgetPlace = AccessWidget.place(context)
+            }
             delay(250)
         }
     }
@@ -196,9 +209,19 @@ private enum class Page(val title: String) {
                 coversApp(helper, helperOpen) -> HelperFlow(helper, helperSetup, colors, onOpen = { helperOpen = true },
                     onClose = { helperOpen = false; open(Page.HOME) })
                 review != null && state.foreground -> AskScreen(colors, review, state.now, { lab.approve(review.id, it); refresh() }, { lab.denyReview(review.id); refresh() })
-                else -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                else -> CompositionLocalProvider(LocalTipTargets provides tips) { BoxWithConstraints(Modifier.fillMaxSize()) {
                     val expanded = maxWidth >= 600.dp
-                    Row(Modifier.fillMaxSize()) {
+                    val due = Tip.due(when (page) {
+                        Page.HOME -> Tip.CONNECT.takeIf { state.mode != LabMode.ACTIVE }
+                        Page.APPS -> Tip.UNPLUG
+                        Page.SETTINGS -> Tip.WIDGET
+                        else -> null
+                    }, seenTips, helper.running)
+                    SideEffect { tips.wanted = due }
+                    val target = due?.let { tips.ready[it] }
+                    // While a tip shows, a screen reader and a keyboard stay in it too.
+                    Row(Modifier.fillMaxSize().focusProperties { onEnter = { if (target != null) cancelFocusChange() } }.focusGroup()
+                        .then(if (target != null) Modifier.clearAndSetSemantics {} else Modifier)) {
                         if (expanded) NavigationRail(Modifier.statusBarsPadding().navigationBarsPadding(), containerColor = colors.ground) {
                             Spacer(Modifier.height(16.dp))
                             Page.entries.forEach { p -> NavigationRailItem(selected = page == p, onClick = { open(p) }, icon = { PageIcon(p) }, label = { Text(p.title) }) }
@@ -236,13 +259,16 @@ private enum class Page(val title: String) {
                                             preferences.edit { putString("accent_id", chosen.id) }
                                             accent = chosen
                                         }, screenPrivacy, changeScreenPrivacy, onSupport = { lab.stop(); refresh(); support = true },
-                                            onGuide = { lab.stop(); refresh(); setupStep = 0; showSetup = true })
+                                            onGuide = { lab.stop(); refresh(); setupStep = 0; showSetup = true },
+                                            widgetPlace = widgetPlace, onWidget = { AccessWidget.add(context) },
+                                            onTips = { lab.stop(); refresh(); remember(emptySet()); open(Page.HOME) })
                                     }
                                 }
                             }
                         }
                     }
-                }
+                    if (due != null && target != null) TipOverlay(colors, due, target, { remember(seenTips + due) }) { remember(Tip.entries.toSet()) }
+                } }
             }
         }
     }

@@ -4,6 +4,8 @@ Development previews only. Nothing here has been released. Dates are when the ch
 
 ## Unreleased
 
+- 2026-12-29: Correct large-text tip spacing around the cable, highlighted control and dismissal buttons; add layout-band regression tests.
+
 - 2026-12-25: The emulator tests also run on Android 17, which hides from apps whether USB debugging is on.
 - 2026-12-24: A test-only app stands in for the home screen, so the emulator test can show and use the widget.
 - 2026-12-24: The emulator test uses the real helper as a person would, and keeps pictures of its screens for one day.
@@ -19,6 +21,7 @@ Development previews only. Nothing here has been released. Dates are when the ch
 
 | Version | Date | Change |
 |---|---|---|
+| [Alpha.30](ALPHA30.md) | 2026-12-26 | Three interactive tips, and a line in Settings that adds the widget |
 | [Alpha.29](ALPHA29.md) | 2026-12-25 | "Allow until I leave" ends the moment you leave; emulator tests on Android 17 |
 | [Alpha.28](ALPHA28.md) | 2026-12-25 | The one-row widget fits narrower home screens |
 | [Alpha.27](ALPHA27.md) | 2026-12-25 | Connecting a computer works on Android 17, which no longer tells apps whether USB debugging is on |

@@ -137,7 +137,9 @@ def main():
         settle("after first launch")
         wait("Step 1 of 3", tries=20); tap("Continue"); wait("You say yes. You pull the plug.")
         tap("Continue"); wait("Step 3 of 3"); tap("Skip")
-        wait("Nothing has access")
+        wait("Start here", exact=True)
+        assert not any("Nothing has access" in label(n) for n in nodes()), "A screen reader can leave the tip"
+        tap("Got it"); wait("Nothing has access")
         check_status_icons(False, "dark")
         check_capture(True, "on first use")
         (args.evidence / "home.png").write_bytes(adb("exec-out","screencap","-p"))
@@ -146,7 +148,7 @@ def main():
         tap("Home"); wait("Nothing has access")
         print("PASS setup guide, five labeled primary destinations and repeated Home selection", flush=True)
         tap("Tools"); wait("All good")
-        wait("0.1.0-alpha.29", exact=True); wait("2", exact=True); wait("Never asked for", exact=True)
+        wait("0.1.0-alpha.30", exact=True); wait("2", exact=True); wait("Never asked for", exact=True)
         tap("Check again"); wait("All good"); print("PASS own-app check and visible build version",flush=True)
         tap("Start without a computer", scroll=True); wait("Not possible yet")
         wait("Debugging is allowed here", scroll=True); wait("Wireless start in the app", scroll=True)
@@ -171,7 +173,9 @@ def main():
         tap(read); wait("That was its one read"); wait(ask, exact=True)
         print("PASS consent and single-use read",flush=True)
         tap(ask); tap("Don't allow"); wait(ask, exact=True)
-        tap(ask); tap("15 minutes"); tap("Allow"); wait(read, exact=True); wait("14:")
+        tap(ask); tap("15 minutes"); tap("Allow")
+        wait("You hold the plug", exact=True); tap("Got it")
+        wait(read, exact=True); wait("14:")
         tap("Unplug: Made-up shop, Phone details"); wait(ask, exact=True)
         print("PASS refusing, a longer time and unplugging", flush=True)
         tap("Activity"); wait("You said no to Made-up shop", scroll=True)
@@ -196,7 +200,13 @@ def main():
         wait("Nothing has access"); tap("Activity"); wait("Nothing has happened yet")
         tap("Tools"); wait("All good")
         print("PASS a new process starts empty, and its own check connects again",flush=True)
-        tap("Settings"); wait("Look", exact=True); wait("0.1.0-alpha.29, still in development", scroll=True); wait("This app uses no AI yet")
+        tap("Settings")
+        if HIDES_DEBUGGING:
+            wait("Hold an empty spot on your home screen to add it")
+        else:
+            wait("See it at a glance", exact=True); tap("Got it"); wait("Home screen widget", exact=True)
+        print("PASS tips point at real controls and show once", flush=True)
+        wait("Look", exact=True); wait("0.1.0-alpha.30, still in development", scroll=True); wait("This app uses no AI yet")
         tap("Support", scroll=True); wait("Report a security problem"); tap("Report a bug"); wait("In a few words")
         print("PASS support discovery and report editor",flush=True)
         tap("In a few words")
@@ -268,6 +278,22 @@ def main():
         wait("You cleared 3 earlier entries")
         print("PASS confirmed stopped-only history clearing", flush=True)
         (args.evidence / "final.png").write_bytes(adb("exec-out","screencap","-p"))
+        # Again from Settings: the first one uses the real button, and "No more tips" ends the rest for good.
+        tap("Settings"); tap("Show the tips again", scroll=True); wait("Start here", exact=True)
+        tap("Connect your computer"); wait("Step 1 of 3"); tap("Not now"); wait("Nothing has access")
+        tap("Settings")
+        # Reset cleared every tip, not only Home. A launcher that offers the widget
+        # must show its tip again before the rest of Settings can be used.
+        if HIDES_DEBUGGING:
+            wait("Hold an empty spot on your home screen to add it")
+        else:
+            wait("See it at a glance", exact=True)
+            assert not any(label(n) == "Show the tips again" for n in nodes()), "A screen reader can leave the widget tip"
+            tap("Got it"); wait("Home screen widget", exact=True)
+        tap("Show the tips again", scroll=True); wait("Start here", exact=True); tap("No more tips")
+        adb("shell","am","force-stop",PKG); launch(); wait("Nothing has access"); tap("Settings"); wait("Look", exact=True)
+        tap("Apps"); tap("Start practice"); tap(ask); tap("15 minutes"); tap("Allow"); wait(read, exact=True)
+        print("PASS tips can be shown again, used and ended for good", flush=True)
         print("EMULATOR SMOKE PASSED",flush=True)
     except Exception:
         # Evidence is retained privately. Capture only the target app if it remains foreground.
